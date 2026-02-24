@@ -1,0 +1,3 @@
+Adafruit CircuitPython 10.0.3 on 2025-10-17; Adafruit CLUE nRF52840 Express with nRF52840
+Board ID:clue_nrf52840_express
+UID:84DA08A0F112D982

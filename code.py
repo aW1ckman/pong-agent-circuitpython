@@ -1,0 +1,273 @@
+"""
+Q-Learning Pong for Adafruit CLUE
+
+Main entry point - handles display, game loop, and training.
+
+Controls:
+- Button A: Toggle fast training mode (no display, 10-100x faster)
+- Button B: Force save checkpoint
+
+"""
+import gc
+import time
+import board
+import displayio
+import vectorio
+import digitalio
+
+# Force garbage collection before large allocations
+gc.collect()
+print(f"Initial free memory: {gc.mem_free()} bytes")
+
+# Import game modules
+from game import (
+    PongGame, SCREEN_WIDTH, SCREEN_HEIGHT,
+    BALL_SIZE, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_MARGIN
+)
+from state import discretize, N_STATES
+from agent import QLearningAgent, get_reward
+from persistence import PersistenceManager
+
+# Display setup
+display = board.DISPLAY
+display.auto_refresh = False
+
+# Color palette
+palette = displayio.Palette(3)
+palette[0] = 0x000000  # Black (background)
+palette[1] = 0xFFFFFF  # White (game objects)
+palette[2] = 0x404040  # Gray (center line)
+
+# Create display group
+group = displayio.Group()
+
+# Ball (white square)
+ball_shape = vectorio.Rectangle(
+    pixel_shader=palette,
+    width=BALL_SIZE,
+    height=BALL_SIZE,
+    x=SCREEN_WIDTH // 2,
+    y=SCREEN_HEIGHT // 2,
+    color_index=1
+)
+group.append(ball_shape)
+
+# Player paddle (left, white)
+player_paddle = vectorio.Rectangle(
+    pixel_shader=palette,
+    width=PADDLE_WIDTH,
+    height=PADDLE_HEIGHT,
+    x=PADDLE_MARGIN,
+    y=SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2,
+    color_index=1
+)
+group.append(player_paddle)
+
+# Opponent paddle (right, white)
+opponent_paddle = vectorio.Rectangle(
+    pixel_shader=palette,
+    width=PADDLE_WIDTH,
+    height=PADDLE_HEIGHT,
+    x=SCREEN_WIDTH - PADDLE_MARGIN - PADDLE_WIDTH,
+    y=SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2,
+    color_index=1
+)
+group.append(opponent_paddle)
+
+# Center line (dashed effect with gray rectangles)
+CENTER_LINE_X = SCREEN_WIDTH // 2 - 1
+for i in range(0, SCREEN_HEIGHT, 20):
+    line_segment = vectorio.Rectangle(
+        pixel_shader=palette,
+        width=2,
+        height=10,
+        x=CENTER_LINE_X,
+        y=i,
+        color_index=2
+    )
+    group.append(line_segment)
+
+# Set as root group
+display.root_group = group
+
+# Button setup
+btn_a = digitalio.DigitalInOut(board.BUTTON_A)
+btn_a.direction = digitalio.Direction.INPUT
+btn_a.pull = digitalio.Pull.UP
+
+btn_b = digitalio.DigitalInOut(board.BUTTON_B)
+btn_b.direction = digitalio.Direction.INPUT
+btn_b.pull = digitalio.Pull.UP
+
+# Initialize game and agent
+game = PongGame()
+agent = QLearningAgent()
+persistence = PersistenceManager(
+    save_interval_episodes=500,
+    save_interval_seconds=600
+)
+
+# Load checkpoint if available
+player_wins, opponent_wins = persistence.load_checkpoint(agent)
+
+# Report memory after initialization
+gc.collect()
+print(f"After init free memory: {gc.mem_free()} bytes")
+print(f"Q-table size: {N_STATES * 3 * 4} bytes (estimated)")
+
+# Game state
+FRAME_TIME = 1 / 30  # 30 FPS for visual mode
+fast_mode = False
+last_frame_time = time.monotonic()
+frames_this_episode = 0
+last_btn_a = True  # Buttons are active LOW
+last_btn_b = True
+
+# Statistics
+episode_rewards = 0.0
+wins_this_session = 0
+losses_this_session = 0
+
+
+def update_display():
+    """Update display positions from game state."""
+    ball_shape.x = int(game.ball.x)
+    ball_shape.y = int(game.ball.y)
+    player_paddle.y = int(game.player.y)
+    opponent_paddle.y = int(game.opponent.y)
+    display.refresh()
+
+
+def run_episode_step():
+    """Run one frame of the game with Q-learning."""
+    global episode_rewards, frames_this_episode
+
+    # Get current state
+    ball_x, ball_y, ball_vx, ball_vy, paddle_y = game.get_state_tuple()
+    state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y)
+
+    # Select actions
+    player_action = agent.select_action(state)
+    # Tracking opponent: 0.5 reaction speed, 15px error margin (easier - allows scoring)
+    opponent_action = game.get_tracking_action(reaction_speed=0.5, error_margin=15)
+
+    # Step game
+    event = game.step(player_action, opponent_action)
+
+    # Get reward
+    reward = get_reward(event, game)
+    episode_rewards += reward
+
+    # Get next state
+    ball_x, ball_y, ball_vx, ball_vy, paddle_y = game.get_state_tuple()
+    next_state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y)
+
+    # Q-learning update
+    agent.update(state, player_action, reward, next_state, game.done)
+
+    frames_this_episode += 1
+
+    return game.done
+
+
+def end_episode():
+    """Handle end of episode - stats, decay, reset."""
+    global episode_rewards, frames_this_episode
+    global player_wins, opponent_wins
+    global wins_this_session, losses_this_session
+
+    # Update win/loss counts
+    if game.winner == 'player':
+        player_wins += 1
+        wins_this_session += 1
+    else:
+        opponent_wins += 1
+        losses_this_session += 1
+
+    # Decay exploration
+    agent.decay_epsilon()
+
+    # Log progress every 50 episodes (reduce serial I/O overhead)
+    if agent.episode_count % 50 == 0:
+        stats = agent.get_stats()
+        win_rate = wins_this_session / max(1, wins_this_session + losses_this_session) * 100
+        elapsed = time.monotonic()
+        mins = int(elapsed // 60)
+        secs = int(elapsed % 60)
+        print(f"[{mins:02d}:{secs:02d}] Ep {stats['episode']:4d} | "
+              f"eps={stats['epsilon']:.3f} | "
+              f"reward={episode_rewards:+.1f} | "
+              f"frames={frames_this_episode:3d} | "
+              f"W/L={wins_this_session}/{losses_this_session} ({win_rate:.0f}%) | "
+              f"cov={stats['coverage']:.1f}%")
+
+    # Maybe save
+    persistence.maybe_save(agent, player_wins, opponent_wins, time.monotonic())
+
+    # Reset for next episode
+    episode_rewards = 0.0
+    frames_this_episode = 0
+    game.reset()
+
+    # Collect garbage less frequently in fast mode (GC is slow)
+    if not fast_mode or agent.episode_count % 10 == 0:
+        gc.collect()
+
+
+def check_buttons():
+    """Check button inputs for mode toggles."""
+    global fast_mode, last_btn_a, last_btn_b
+
+    btn_a_pressed = not btn_a.value
+    btn_b_pressed = not btn_b.value
+
+    # Button A: Toggle fast mode (on release)
+    if last_btn_a and not btn_a_pressed:  # Was pressed, now released
+        pass  # Detect on press instead
+    if btn_a_pressed and not last_btn_a:  # Just pressed
+        fast_mode = not fast_mode
+        if fast_mode:
+            print("FAST MODE ON - Display disabled")
+        else:
+            print("FAST MODE OFF - Display enabled")
+
+    # Button B: Force save (on press)
+    if btn_b_pressed and not last_btn_b:
+        persistence.force_save(agent, player_wins, opponent_wins)
+
+    last_btn_a = btn_a_pressed
+    last_btn_b = btn_b_pressed
+
+
+# Main loop
+print("=" * 40)
+print("Q-Learning Pong")
+print("Button A: Toggle fast training")
+print("Button B: Force save")
+print("=" * 40)
+
+# Initial display
+update_display()
+
+while True:
+    now = time.monotonic()
+
+    # Check buttons
+    check_buttons()
+
+    if fast_mode:
+        # Fast mode: Run many steps per iteration, no display
+        for _ in range(100):  # 100 steps per main loop iteration
+            done = run_episode_step()
+            if done:
+                end_episode()
+    else:
+        # Visual mode: Frame-limited with display updates
+        if now - last_frame_time >= FRAME_TIME:
+            done = run_episode_step()
+
+            if done:
+                end_episode()
+
+            update_display()
+            last_frame_time = now
