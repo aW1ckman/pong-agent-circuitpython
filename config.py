@@ -6,14 +6,14 @@ Printed at startup for experiment reproducibility.
 """
 
 # === Experiment metadata ===
-EXPERIMENT_NAME = "v2-baseline"
-EXPERIMENT_NOTES = "V2 fixes, tracking opponent, fresh Q-table"
+EXPERIMENT_NAME = "v2-slow-epsilon"
+EXPERIMENT_NOTES = "Slower epsilon decay to extend exploration phase"
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
 GAMMA = 0.95            # Discount factor
 EPSILON_START = 1.0     # Initial exploration rate
-EPSILON_DECAY = 0.998   # Per-episode multiplier
+EPSILON_DECAY = 0.9995  # Per-episode multiplier (reaches 0.01 at ~9200 eps)
 EPSILON_MIN = 0.01      # Minimum exploration rate
 
 # === Reward Structure ===

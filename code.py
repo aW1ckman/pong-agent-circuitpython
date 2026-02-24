@@ -15,7 +15,10 @@ import vectorio
 import digitalio
 
 # Wait for serial connection to establish before printing
-time.sleep(1)
+import supervisor
+while not supervisor.runtime.serial_connected:
+    pass
+time.sleep(0.5)
 
 # Force garbage collection before large allocations
 gc.collect()
