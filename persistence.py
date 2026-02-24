@@ -188,7 +188,6 @@ class PersistenceManager:
 
         if should_save and episode > 0:
             stats = agent.get_stats()
-            print(f"Saving at episode {episode}...")
 
             # NVM metadata - always writable
             save_metadata(episode, agent.epsilon, player_wins, opponent_wins,
@@ -197,10 +196,12 @@ class PersistenceManager:
             # Q-table to filesystem - only if writable
             if self.is_writable:
                 save_qtable(agent.q_table)
+                print(f"Saved (full) at episode {episode}")
+            else:
+                print(f"Saved (metadata only) at episode {episode}")
 
             self.last_save_episode = episode
             self.last_save_time = current_time
-            print("Save complete")
             return True
 
         return False
@@ -208,6 +209,8 @@ class PersistenceManager:
     def load_checkpoint(self, agent):
         """
         Load saved state into agent.
+        Only restores metadata if Q-table was also loaded successfully.
+        Prevents stale NVM data from corrupting a fresh training run.
 
         Args:
             agent: QLearningAgent instance
@@ -221,20 +224,23 @@ class PersistenceManager:
             agent.q_table = q_table
             print(f"Loaded Q-table from {QTABLE_PATH}")
 
-        # Load metadata
-        meta = load_metadata()
-        if meta['episode'] > 0:
-            agent.episode_count = meta['episode']
-            agent.epsilon = meta['epsilon']
-            agent.total_updates = meta['total_updates']
+            # Only restore metadata if Q-table loaded (they go together)
+            meta = load_metadata()
+            if meta['episode'] > 0:
+                agent.episode_count = meta['episode']
+                agent.epsilon = meta['epsilon']
+                agent.total_updates = meta['total_updates']
+                agent.visited_count = meta['visited_states']
 
-            win_rate = meta['player_wins'] / max(1, meta['player_wins'] + meta['opponent_wins']) * 100
-            coverage = meta['visited_states'] / 9000 * 100  # 3000 states * 3 actions
+                win_rate = meta['player_wins'] / max(1, meta['player_wins'] + meta['opponent_wins']) * 100
+                coverage = meta['visited_states'] / 9000 * 100  # 3000 states * 3 actions
 
-            print(f"Resumed from episode {meta['episode']}, epsilon={meta['epsilon']:.4f}")
-            print(f"Record: Player {meta['player_wins']} - Opponent {meta['opponent_wins']} ({win_rate:.1f}%)")
-            print(f"Coverage: {coverage:.1f}% ({meta['visited_states']}/9000 state-actions)")
-            return (meta['player_wins'], meta['opponent_wins'])
+                print(f"Resumed from episode {meta['episode']}, epsilon={meta['epsilon']:.4f}")
+                print(f"Record: Player {meta['player_wins']} - Opponent {meta['opponent_wins']} ({win_rate:.1f}%)")
+                print(f"Coverage: {coverage:.1f}% ({meta['visited_states']}/9000 state-actions)")
+                return (meta['player_wins'], meta['opponent_wins'])
+        else:
+            print("No Q-table found - starting fresh (ignoring stale NVM)")
 
         return (0, 0)
 

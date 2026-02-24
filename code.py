@@ -118,7 +118,8 @@ print(f"Q-table size: {N_STATES * 3 * 4} bytes (estimated)")
 # Game state
 FRAME_TIME = 1 / 30  # 30 FPS for visual mode
 fast_mode = False
-last_frame_time = time.monotonic()
+start_time = time.monotonic()
+last_frame_time = start_time
 frames_this_episode = 0
 last_btn_a = True  # Buttons are active LOW
 last_btn_b = True
@@ -195,7 +196,7 @@ def end_episode():
         stats = agent.get_stats()
         total_decided = wins_this_session + losses_this_session
         win_rate = wins_this_session / max(1, total_decided) * 100
-        elapsed = time.monotonic()
+        elapsed = time.monotonic() - start_time
         mins = int(elapsed // 60)
         secs = int(elapsed % 60)
         print(f"[{mins:02d}:{secs:02d}] Ep {stats['episode']:4d} | "
