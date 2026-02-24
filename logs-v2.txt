@@ -9,3 +9,11 @@ Saved (metadata only) at episode 2501
 [19:10] Ep 2750 | eps=0.010 | reward=-0.1 | frames=326 | W/L/D=163/2306/281 (7%) | cov=44.1%
 [19:48] Ep 2800 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=167/2331/302 (7%) | cov=44.1%
 [20:26] Ep 2850 | eps=0.010 | reward=+1.0 | frames= 20 | W/L/D=172/2357/321 (7%) | cov=44.3%
+
+[28:47] Ep 3500 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=232/2653/615 (8%) | cov=45.3%
+Saved (metadata only) at episode 3501
+[29:31] Ep 3550 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=239/2662/649 (8%) | cov=45.3%
+[30:11] Ep 3600 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=245/2678/677 (8%) | cov=45.4%
+[30:51] Ep 3650 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=248/2696/706 (8%) | cov=45.5%
+[31:33] Ep 3700 | eps=0.010 | reward=+1.0 | frames= 20 | W/L/D=254/2710/736 (9%) | cov=45.6%
+[32:15] Ep 3750 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=259/2724/767 (9%) | cov=45.7%

@@ -14,6 +14,9 @@ import displayio
 import vectorio
 import digitalio
 
+# Wait for serial connection to establish before printing
+time.sleep(1)
+
 # Force garbage collection before large allocations
 gc.collect()
 print(f"Initial free memory: {gc.mem_free()} bytes")

@@ -31,3 +31,23 @@ Logs: vs tracking algorithm v2 (weaker, 0.5 reaction speed, 15px error margin)
 [136:17] Ep 7950 | eps=0.010 | reward=+7.2 | frames=2808 | W/L=224/5325 (4%) | cov=52.2%
 
 winrate climbing - good improvement, 52% coverage after around ~3hs of training
+
+V2.0 - Epsilon at 0.998
+
+[16:16] Ep 2500 | eps=0.010 | reward=-0.9 | frames= 54 | W/L/D=146/2148/206 (6%) | cov=43.4%
+Saved (metadata only) at episode 2501
+[16:50] Ep 2550 | eps=0.010 | reward=-0.5 | frames=190 | W/L/D=148/2185/217 (6%) | cov=43.6%
+[17:22] Ep 2600 | eps=0.010 | reward=-0.4 | frames=224 | W/L/D=153/2217/230 (6%) | cov=43.6%
+[17:58] Ep 2650 | eps=0.010 | reward=-0.4 | frames=224 | W/L/D=159/2241/250 (7%) | cov=43.8%
+[18:32] Ep 2700 | eps=0.010 | reward=-0.3 | frames=258 | W/L/D=160/2274/266 (7%) | cov=43.9%
+[19:10] Ep 2750 | eps=0.010 | reward=-0.1 | frames=326 | W/L/D=163/2306/281 (7%) | cov=44.1%
+[19:48] Ep 2800 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=167/2331/302 (7%) | cov=44.1%
+[20:26] Ep 2850 | eps=0.010 | reward=+1.0 | frames= 20 | W/L/D=172/2357/321 (7%) | cov=44.3%
+
+[28:47] Ep 3500 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=232/2653/615 (8%) | cov=45.3%
+Saved (metadata only) at episode 3501
+[29:31] Ep 3550 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=239/2662/649 (8%) | cov=45.3%
+[30:11] Ep 3600 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=245/2678/677 (8%) | cov=45.4%
+[30:51] Ep 3650 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=248/2696/706 (8%) | cov=45.5%
+[31:33] Ep 3700 | eps=0.010 | reward=+1.0 | frames= 20 | W/L/D=254/2710/736 (9%) | cov=45.6%
+[32:15] Ep 3750 | eps=0.010 | reward=+1.5 | frames=500 | W/L/D=259/2724/767 (9%) | cov=45.7%

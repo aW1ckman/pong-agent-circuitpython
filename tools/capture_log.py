@@ -51,7 +51,7 @@ def capture(port, name=None, baud=115200):
     print("Press Ctrl+C to stop")
     print("-" * 40)
 
-    with open(log_path, 'w') as log_file:
+    with open(log_path, 'w', encoding='utf-8') as log_file:
         # Write header
         log_file.write(f"# Log captured: {datetime.now().isoformat()}\n")
         log_file.write(f"# Port: {port}\n")
