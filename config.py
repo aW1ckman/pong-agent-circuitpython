@@ -6,8 +6,8 @@ Printed at startup for experiment reproducibility.
 """
 
 # === Experiment metadata ===
-EXPERIMENT_NAME = "v2-slow-epsilon"
-EXPERIMENT_NOTES = "Slower epsilon decay to extend exploration phase"
+EXPERIMENT_NAME = "v3-opponent-delta"
+EXPERIMENT_NOTES = "Added opponent_delta (3 bins) to state space, reduced ball_x to 5. Agent can see opponent position."
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
@@ -42,12 +42,14 @@ SAVE_INTERVAL_SECONDS = 600
 LOG_INTERVAL = 50           # Print stats every N episodes
 
 # === State Space ===
-BALL_X_BINS = 10
+BALL_X_BINS = 5
 BALL_Y_BINS = 10
 BALL_VX_BINS = 2
 BALL_VY_BINS = 3
 PADDLE_DELTA_BINS = 5
-N_STATES = BALL_X_BINS * BALL_Y_BINS * BALL_VX_BINS * BALL_VY_BINS * PADDLE_DELTA_BINS
+OPPONENT_DELTA_BINS = 3  # Ball vs opponent: above/aligned/below
+N_STATES = BALL_X_BINS * BALL_Y_BINS * BALL_VX_BINS * BALL_VY_BINS * PADDLE_DELTA_BINS * OPPONENT_DELTA_BINS
+# = 5 * 10 * 2 * 3 * 5 * 3 = 4500
 N_ACTIONS = 3
 
 
@@ -63,5 +65,5 @@ def print_config():
     print(f"BALL_SPEED={BALL_SPEED} PADDLE_SPEED={PADDLE_SPEED}")
     print(f"OPPONENT={OPPONENT_TYPE} reaction={OPPONENT_REACTION} error={OPPONENT_ERROR}")
     print(f"MAX_FRAMES={MAX_FRAMES} STATES={N_STATES} ACTIONS={N_ACTIONS}")
-    print(f"STATE_BINS: x={BALL_X_BINS} y={BALL_Y_BINS} vx={BALL_VX_BINS} vy={BALL_VY_BINS} delta={PADDLE_DELTA_BINS}")
+    print(f"STATE_BINS: x={BALL_X_BINS} y={BALL_Y_BINS} vx={BALL_VX_BINS} vy={BALL_VY_BINS} delta={PADDLE_DELTA_BINS} opp={OPPONENT_DELTA_BINS}")
     print("=" * 50)

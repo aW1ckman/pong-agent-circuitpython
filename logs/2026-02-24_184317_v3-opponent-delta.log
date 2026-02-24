@@ -1,0 +1,52 @@
+# Log captured: 2026-02-24T18:43:17.965478
+# Port: COM3
+# Experiment: v3-opponent-delta
+#
+# [Connected at 2026-02-24T18:43:18.038105]
+# [Disconnected at 2026-02-24T18:43:21.106769]
+# [Disconnected at 2026-02-24T18:43:22.107632]
+# [Disconnected at 2026-02-24T18:43:23.108336]
+# [Disconnected at 2026-02-24T18:43:24.108802]
+# [Disconnected at 2026-02-24T18:43:25.109338]
+# [Disconnected at 2026-02-24T18:43:26.109878]
+# [Connected at 2026-02-24T18:43:27.646422]
+]0;🐍BLE:Off | code.py | 10.0.3\REWARDS: score=1.0 miss=-1.0 hit=0.1 timeout=0.0
+BALL_SPEED=6.0 PADDLE_SPEED=5
+OPPONENT=tracking reaction=0.5 error=15
+MAX_FRAMES=500 STATES=4500 ACTIONS=3
+STATE_BINS: x=5 y=10 vx=2 vy=3 delta=5 opp=3
+==================================================
+Filesystem read-only - persistence disabled
+Load Q-table failed: [Errno 2] No such file/directory: /qtable.npy
+No Q-table found - starting fresh (ignoring stale NVM)
+After init free memory: 63024 bytes
+Q-table size: 54000 bytes (estimated)
+--- TRAINING LOG ---
+time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage
+# Button A: Toggle fast training
+# Button B: Force save
+# FAST MODE ON
+00:09,50,0.9753,-0.9,54,3,47,0,6.0,1.3
+00:16,100,0.9512,-0.9,54,4,96,0,4.0,2.8
+00:23,150,0.9277,-0.8,88,8,142,0,5.3,4.1
+00:31,200,0.9048,-0.9,54,10,190,0,5.0,5.5
+00:37,250,0.8824,-0.9,54,18,232,0,7.2,6.4
+00:44,300,0.8606,-0.5,190,19,281,0,6.3,7.2
+00:50,350,0.8393,-1.0,20,24,326,0,6.9,8.0
+00:57,400,0.8186,-0.9,54,30,370,0,7.5,8.6
+01:04,450,0.7984,-1.0,20,35,415,0,7.8,9.2
+01:13,500,0.7786,-1.0,20,36,464,0,7.2,9.9
+Saved (metadata only) at episode 500
+01:21,550,0.7594,-0.9,54,41,509,0,7.5,10.3
+01:30,600,0.7406,-0.7,122,44,556,0,7.3,10.9
+01:38,650,0.7223,-1.0,20,48,602,0,7.4,11.3
+01:48,700,0.7045,-0.9,54,51,649,0,7.3,12.0
+01:58,750,0.6871,-0.8,88,53,697,0,7.1,12.5
+02:08,800,0.6701,+1.0,20,58,742,0,7.2,13.2
+02:19,850,0.6535,-0.9,54,61,789,0,7.2,13.9
+02:32,900,0.6374,-0.8,88,63,837,0,7.0,14.5
+02:44,950,0.6216,-0.8,88,66,884,0,6.9,15.2
+02:56,1000,0.6063,-1.0,20,68,932,0,6.8,16.0
+Saved (metadata only) at episode 1000
+03:06,1050,0.5913,-0.8,88,75,975,0,7.1,16.5
+03:16,1100,0.5767,-0.7,122,78,1022,0,7.1,16.8

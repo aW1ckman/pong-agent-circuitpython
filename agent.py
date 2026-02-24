@@ -2,7 +2,6 @@
 Q-Learning Agent for Pong
 
 Uses ulab for hardware-accelerated Q-table operations.
-Memory: 3000 states x 3 actions x 4 bytes (float32) = 36 KB
 """
 import random
 from ulab import numpy as np
@@ -16,18 +15,15 @@ class QLearningAgent:
 
     def __init__(self):
         """Initialize Q-learning agent using config parameters."""
-        # Hyperparameters from config
         self.alpha = config.ALPHA
         self.gamma = config.GAMMA
         self.epsilon = config.EPSILON_START
         self.epsilon_decay = config.EPSILON_DECAY
         self.min_epsilon = config.EPSILON_MIN
 
-        # Q-table: N_STATES x N_ACTIONS, float32
-        # Allocate at startup to avoid fragmentation
+        # Allocate Q-table at startup to avoid heap fragmentation
         self.q_table = np.zeros((N_STATES, N_ACTIONS), dtype=np.float)
 
-        # Statistics
         self.episode_count = 0
         self.total_updates = 0
         self.visited_count = 0  # Incremental tracking of non-zero state-actions
@@ -79,14 +75,11 @@ class QLearningAgent:
             max_next_q = float(np.max(self.q_table[next_state]))
             target = reward + self.gamma * max_next_q
 
-        # Track newly visited state-actions
         was_zero = current_q == 0.0
-
-        # Update Q-value
         new_q = current_q + self.alpha * (target - current_q)
         self.q_table[state, action] = new_q
 
-        # Increment visited count if this was a new state-action
+        # Track newly visited state-actions
         if was_zero and new_q != 0.0:
             self.visited_count += 1
 

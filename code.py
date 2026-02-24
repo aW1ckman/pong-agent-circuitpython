@@ -34,20 +34,16 @@ from state import discretize, N_STATES
 from agent import QLearningAgent, get_reward
 from persistence import PersistenceManager
 
-# Print experiment configuration
 config.print_config()
 
-# Display setup
 display = board.DISPLAY
 display.auto_refresh = False
 
-# Color palette
 palette = displayio.Palette(3)
 palette[0] = 0x000000  # Black (background)
 palette[1] = 0xFFFFFF  # White (game objects)
 palette[2] = 0x404040  # Gray (center line)
 
-# Create display group
 group = displayio.Group()
 
 # Ball (white square)
@@ -96,10 +92,8 @@ for i in range(0, SCREEN_HEIGHT, 20):
     )
     group.append(line_segment)
 
-# Set as root group
 display.root_group = group
 
-# Button setup
 btn_a = digitalio.DigitalInOut(board.BUTTON_A)
 btn_a.direction = digitalio.Direction.INPUT
 btn_a.pull = digitalio.Pull.UP
@@ -108,7 +102,6 @@ btn_b = digitalio.DigitalInOut(board.BUTTON_B)
 btn_b.direction = digitalio.Direction.INPUT
 btn_b.pull = digitalio.Pull.UP
 
-# Initialize game and agent
 game = PongGame()
 agent = QLearningAgent()
 persistence = PersistenceManager(
@@ -116,15 +109,12 @@ persistence = PersistenceManager(
     save_interval_seconds=config.SAVE_INTERVAL_SECONDS
 )
 
-# Load checkpoint if available
 player_wins, opponent_wins = persistence.load_checkpoint(agent)
 
-# Report memory after initialization
 gc.collect()
 print(f"After init free memory: {gc.mem_free()} bytes")
 print(f"Q-table size: {N_STATES * config.N_ACTIONS * 4} bytes (estimated)")
 
-# Game state
 FRAME_TIME = 1 / 30  # 30 FPS for visual mode
 fast_mode = False
 start_time = time.monotonic()
@@ -133,13 +123,11 @@ frames_this_episode = 0
 last_btn_a = True  # Buttons are active LOW
 last_btn_b = True
 
-# Statistics
 episode_rewards = 0.0
 wins_this_session = 0
 losses_this_session = 0
 draws_this_session = 0
 
-# Print CSV header for parseable output
 print("--- TRAINING LOG ---")
 print("time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage")
 
@@ -166,8 +154,8 @@ def run_episode_step():
     global episode_rewards, frames_this_episode
 
     # Get current state
-    ball_x, ball_y, ball_vx, ball_vy, paddle_y = game.get_state_tuple()
-    state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y)
+    ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y = game.get_state_tuple()
+    state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
 
     # Select actions
     player_action = agent.select_action(state)
@@ -181,8 +169,8 @@ def run_episode_step():
     episode_rewards += reward
 
     # Get next state
-    ball_x, ball_y, ball_vx, ball_vy, paddle_y = game.get_state_tuple()
-    next_state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y)
+    ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y = game.get_state_tuple()
+    next_state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
 
     # Q-learning update
     agent.update(state, player_action, reward, next_state, game.done)
@@ -277,7 +265,7 @@ while True:
 
     if fast_mode:
         # Fast mode: Run many steps per iteration, no display
-        for _ in range(100):  # 100 steps per main loop iteration
+        for _ in range(100):
             done = run_episode_step()
             if done:
                 end_episode()

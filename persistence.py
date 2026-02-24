@@ -29,15 +29,7 @@ NVM_SIZE = 28
 
 
 def save_qtable(q_table):
-    """
-    Save Q-table to filesystem.
-
-    Args:
-        q_table: ulab ndarray (3000 x 3, float32)
-
-    Returns:
-        bool: True if successful
-    """
+    """Save Q-table to filesystem."""
     try:
         np.save(QTABLE_PATH, q_table)
         return True
@@ -76,7 +68,6 @@ def save_metadata(episode, epsilon, player_wins, opponent_wins, total_updates=0,
     """
     try:
         nvm = microcontroller.nvm
-        # Pack all values into bytes, single write
         checksum = (episode + player_wins + opponent_wins) & 0xFFFFFFFF
         data = struct.pack('<IfIIIII', episode, epsilon, player_wins, opponent_wins,
                           total_updates, visited_states, checksum)
@@ -233,11 +224,13 @@ class PersistenceManager:
                 agent.visited_count = meta['visited_states']
 
                 win_rate = meta['player_wins'] / max(1, meta['player_wins'] + meta['opponent_wins']) * 100
-                coverage = meta['visited_states'] / 9000 * 100  # 3000 states * 3 actions
+                from state import N_STATES, N_ACTIONS
+                total_sa = N_STATES * N_ACTIONS
+                coverage = meta['visited_states'] / total_sa * 100
 
                 print(f"Resumed from episode {meta['episode']}, epsilon={meta['epsilon']:.4f}")
                 print(f"Record: Player {meta['player_wins']} - Opponent {meta['opponent_wins']} ({win_rate:.1f}%)")
-                print(f"Coverage: {coverage:.1f}% ({meta['visited_states']}/9000 state-actions)")
+                print(f"Coverage: {coverage:.1f}% ({meta['visited_states']}/{total_sa} state-actions)")
                 return (meta['player_wins'], meta['opponent_wins'])
         else:
             print("No Q-table found - starting fresh (ignoring stale NVM)")

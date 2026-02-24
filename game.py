@@ -1,6 +1,5 @@
 """
 Pong Game Engine for Adafruit CLUE
-Memory-efficient implementation using vectorio
 """
 import random
 import config
@@ -34,7 +33,7 @@ class Ball:
         self.vy = random.uniform(-config.BALL_SPEED * 0.5, config.BALL_SPEED * 0.5)
 
     def update(self):
-        """Update ball position. Returns collision events."""
+        """Update ball position and handle wall bounces."""
         self.x += self.vx
         self.y += self.vy
 
@@ -236,18 +235,12 @@ class PongGame:
         Returns:
             int: Action (0=UP, 1=STAY, 2=DOWN)
         """
-        # Sometimes don't react (simulates reaction time / imperfection)
         if random.random() > config.OPPONENT_REACTION:
             return 1  # STAY
 
-        # Get ball and paddle centers
         ball_center_y = self.ball.y + BALL_SIZE // 2
         paddle_center_y = self.opponent.get_center_y()
-
-        # Calculate difference
         diff = ball_center_y - paddle_center_y
-
-        # Move towards ball if outside error margin
         if diff < -config.OPPONENT_ERROR:
             return 0  # UP
         elif diff > config.OPPONENT_ERROR:
@@ -262,5 +255,6 @@ class PongGame:
             self.ball.y,
             self.ball.vx,
             self.ball.vy,
-            self.player.y
+            self.player.y,
+            self.opponent.y
         )
