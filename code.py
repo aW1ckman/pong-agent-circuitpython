@@ -6,7 +6,6 @@ Main entry point - handles display, game loop, and training.
 Controls:
 - Button A: Toggle fast training mode (no display, 10-100x faster)
 - Button B: Force save checkpoint
-
 """
 import gc
 import time
@@ -19,7 +18,8 @@ import digitalio
 gc.collect()
 print(f"Initial free memory: {gc.mem_free()} bytes")
 
-# Import game modules
+# Import config first, then game modules
+import config
 from game import (
     PongGame, SCREEN_WIDTH, SCREEN_HEIGHT,
     BALL_SIZE, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_MARGIN
@@ -27,6 +27,9 @@ from game import (
 from state import discretize, N_STATES
 from agent import QLearningAgent, get_reward
 from persistence import PersistenceManager
+
+# Print experiment configuration
+config.print_config()
 
 # Display setup
 display = board.DISPLAY
@@ -103,8 +106,8 @@ btn_b.pull = digitalio.Pull.UP
 game = PongGame()
 agent = QLearningAgent()
 persistence = PersistenceManager(
-    save_interval_episodes=500,
-    save_interval_seconds=600
+    save_interval_episodes=config.SAVE_INTERVAL_EPISODES,
+    save_interval_seconds=config.SAVE_INTERVAL_SECONDS
 )
 
 # Load checkpoint if available
@@ -113,7 +116,7 @@ player_wins, opponent_wins = persistence.load_checkpoint(agent)
 # Report memory after initialization
 gc.collect()
 print(f"After init free memory: {gc.mem_free()} bytes")
-print(f"Q-table size: {N_STATES * 3 * 4} bytes (estimated)")
+print(f"Q-table size: {N_STATES * config.N_ACTIONS * 4} bytes (estimated)")
 
 # Game state
 FRAME_TIME = 1 / 30  # 30 FPS for visual mode
@@ -130,6 +133,10 @@ wins_this_session = 0
 losses_this_session = 0
 draws_this_session = 0
 
+# Print CSV header for parseable output
+print("--- TRAINING LOG ---")
+print("time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage")
+
 
 def update_display():
     """Update display positions from game state."""
@@ -138,6 +145,14 @@ def update_display():
     player_paddle.y = int(game.player.y)
     opponent_paddle.y = int(game.opponent.y)
     display.refresh()
+
+
+def get_opponent_action():
+    """Get opponent action based on config."""
+    if config.OPPONENT_TYPE == "tracking":
+        return game.get_tracking_action()
+    else:
+        return game.get_random_action()
 
 
 def run_episode_step():
@@ -150,8 +165,7 @@ def run_episode_step():
 
     # Select actions
     player_action = agent.select_action(state)
-    # Tracking opponent: 0.5 reaction speed, 15px error margin (easier - allows scoring)
-    opponent_action = game.get_tracking_action(reaction_speed=0.5, error_margin=15)
+    opponent_action = get_opponent_action()
 
     # Step game
     event = game.step(player_action, opponent_action)
@@ -191,20 +205,20 @@ def end_episode():
     # Decay exploration
     agent.decay_epsilon()
 
-    # Log progress every 50 episodes (reduce serial I/O overhead)
-    if agent.episode_count % 50 == 0:
+    # Log progress at configured interval
+    if agent.episode_count % config.LOG_INTERVAL == 0:
         stats = agent.get_stats()
         total_decided = wins_this_session + losses_this_session
         win_rate = wins_this_session / max(1, total_decided) * 100
         elapsed = time.monotonic() - start_time
         mins = int(elapsed // 60)
         secs = int(elapsed % 60)
-        print(f"[{mins:02d}:{secs:02d}] Ep {stats['episode']:4d} | "
-              f"eps={stats['epsilon']:.3f} | "
-              f"reward={episode_rewards:+.1f} | "
-              f"frames={frames_this_episode:3d} | "
-              f"W/L/D={wins_this_session}/{losses_this_session}/{draws_this_session} ({win_rate:.0f}%) | "
-              f"cov={stats['coverage']:.1f}%")
+
+        # CSV format for parsing
+        print(f"{mins:02d}:{secs:02d},{stats['episode']},{stats['epsilon']:.4f},"
+              f"{episode_rewards:+.1f},{frames_this_episode},"
+              f"{wins_this_session},{losses_this_session},{draws_this_session},"
+              f"{win_rate:.1f},{stats['coverage']:.1f}")
 
     # Maybe save
     persistence.maybe_save(agent, player_wins, opponent_wins, time.monotonic())
@@ -230,9 +244,9 @@ def check_buttons():
     if btn_a_pressed and not last_btn_a:
         fast_mode = not fast_mode
         if fast_mode:
-            print("FAST MODE ON - Display disabled")
+            print("# FAST MODE ON")
         else:
-            print("FAST MODE OFF - Display enabled")
+            print("# FAST MODE OFF")
 
     # Button B: Force save (on press)
     if btn_b_pressed and not last_btn_b:
@@ -243,11 +257,8 @@ def check_buttons():
 
 
 # Main loop
-print("=" * 40)
-print("Q-Learning Pong")
-print("Button A: Toggle fast training")
-print("Button B: Force save")
-print("=" * 40)
+print("# Button A: Toggle fast training")
+print("# Button B: Force save")
 
 # Initial display
 update_display()

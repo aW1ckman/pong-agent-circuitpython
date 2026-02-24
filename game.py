@@ -3,20 +3,15 @@ Pong Game Engine for Adafruit CLUE
 Memory-efficient implementation using vectorio
 """
 import random
+import config
 
-# Display constants
+# Re-export for display code
 SCREEN_WIDTH = 240
 SCREEN_HEIGHT = 240
-
-# Game object dimensions
-BALL_SIZE = 8
-PADDLE_WIDTH = 6
-PADDLE_HEIGHT = 40
-PADDLE_MARGIN = 10  # Distance from screen edge
-
-# Physics constants
-BALL_SPEED = 6.0  # Increased for faster training (was 3.0)
-PADDLE_SPEED = 5
+BALL_SIZE = config.BALL_SIZE
+PADDLE_WIDTH = config.PADDLE_WIDTH
+PADDLE_HEIGHT = config.PADDLE_HEIGHT
+PADDLE_MARGIN = config.PADDLE_MARGIN
 
 
 class Ball:
@@ -34,9 +29,9 @@ class Ball:
         if direction is None:
             direction = random.choice([-1, 1])
 
-        self.vx = BALL_SPEED * direction
+        self.vx = config.BALL_SPEED * direction
         # Random vertical angle
-        self.vy = random.uniform(-BALL_SPEED * 0.5, BALL_SPEED * 0.5)
+        self.vy = random.uniform(-config.BALL_SPEED * 0.5, config.BALL_SPEED * 0.5)
 
     def update(self):
         """Update ball position. Returns collision events."""
@@ -69,9 +64,9 @@ class Paddle:
         action: 0=UP, 1=STAY, 2=DOWN
         """
         if action == 0:  # UP
-            self.y -= PADDLE_SPEED
+            self.y -= config.PADDLE_SPEED
         elif action == 2:  # DOWN
-            self.y += PADDLE_SPEED
+            self.y += config.PADDLE_SPEED
 
         # Clamp to screen bounds
         if self.y < 0:
@@ -93,9 +88,6 @@ class PongGame:
     EVENT_PLAYER_SCORE = 2
     EVENT_OPPONENT_SCORE = 3
     EVENT_TIMEOUT = 4
-
-    # Episode length cap (prevents infinite rallies stalling training)
-    MAX_FRAMES = 500
 
     def __init__(self):
         self.ball = Ball()
@@ -151,7 +143,7 @@ class PongGame:
             return event
 
         # Check timeout (prevents infinite rallies)
-        if self.frame_count >= self.MAX_FRAMES:
+        if self.frame_count >= config.MAX_FRAMES:
             self.done = True
             self.winner = 'draw'
             return self.EVENT_TIMEOUT
@@ -179,7 +171,7 @@ class PongGame:
                 ball.vy = hit_pos * 0.1  # Convert offset to velocity
 
                 # Clamp vy to prevent extreme angles
-                max_vy = BALL_SPEED * 0.8
+                max_vy = config.BALL_SPEED * 0.8
                 if ball.vy > max_vy:
                     ball.vy = max_vy
                 elif ball.vy < -max_vy:
@@ -204,7 +196,7 @@ class PongGame:
                 ball.vy = hit_pos * 0.1
 
                 # Clamp vy
-                max_vy = BALL_SPEED * 0.8
+                max_vy = config.BALL_SPEED * 0.8
                 if ball.vy > max_vy:
                     ball.vy = max_vy
                 elif ball.vy < -max_vy:
@@ -236,21 +228,16 @@ class PongGame:
         """Return a random action (for opponent)."""
         return random.randint(0, 2)
 
-    def get_tracking_action(self, reaction_speed=0.8, error_margin=5):
+    def get_tracking_action(self):
         """
         Return action for a tracking opponent that follows the ball.
-
-        Args:
-            reaction_speed: Probability of actually reacting (0-1).
-                           Lower = easier opponent, higher = harder.
-            error_margin: Pixels of tolerance before moving.
-                         Higher = more forgiving, easier opponent.
+        Uses config.OPPONENT_REACTION and config.OPPONENT_ERROR.
 
         Returns:
             int: Action (0=UP, 1=STAY, 2=DOWN)
         """
         # Sometimes don't react (simulates reaction time / imperfection)
-        if random.random() > reaction_speed:
+        if random.random() > config.OPPONENT_REACTION:
             return 1  # STAY
 
         # Get ball and paddle centers
@@ -261,9 +248,9 @@ class PongGame:
         diff = ball_center_y - paddle_center_y
 
         # Move towards ball if outside error margin
-        if diff < -error_margin:
+        if diff < -config.OPPONENT_ERROR:
             return 0  # UP
-        elif diff > error_margin:
+        elif diff > config.OPPONENT_ERROR:
             return 2  # DOWN
         else:
             return 1  # STAY (close enough)

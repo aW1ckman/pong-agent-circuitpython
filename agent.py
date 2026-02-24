@@ -6,6 +6,7 @@ Memory: 3000 states x 3 actions x 4 bytes (float32) = 36 KB
 """
 import random
 from ulab import numpy as np
+import config
 from state import N_STATES, N_ACTIONS
 from game import PongGame
 
@@ -13,26 +14,16 @@ from game import PongGame
 class QLearningAgent:
     """Tabular Q-learning agent with epsilon-greedy exploration."""
 
-    def __init__(self, alpha=0.1, gamma=0.95, epsilon=1.0,
-                 epsilon_decay=0.998, min_epsilon=0.01):
-        """
-        Initialize Q-learning agent.
+    def __init__(self):
+        """Initialize Q-learning agent using config parameters."""
+        # Hyperparameters from config
+        self.alpha = config.ALPHA
+        self.gamma = config.GAMMA
+        self.epsilon = config.EPSILON_START
+        self.epsilon_decay = config.EPSILON_DECAY
+        self.min_epsilon = config.EPSILON_MIN
 
-        Args:
-            alpha: Learning rate (0.1 = moderate learning speed)
-            gamma: Discount factor (0.95 = values future rewards)
-            epsilon: Initial exploration rate (1.0 = full exploration)
-            epsilon_decay: Per-episode epsilon multiplier
-            min_epsilon: Minimum exploration rate
-        """
-        # Hyperparameters
-        self.alpha = alpha
-        self.gamma = gamma
-        self.epsilon = epsilon
-        self.epsilon_decay = epsilon_decay
-        self.min_epsilon = min_epsilon
-
-        # Q-table: 3000 states x 3 actions, float32
+        # Q-table: N_STATES x N_ACTIONS, float32
         # Allocate at startup to avoid fragmentation
         self.q_table = np.zeros((N_STATES, N_ACTIONS), dtype=np.float)
 
@@ -46,7 +37,7 @@ class QLearningAgent:
         Select action using epsilon-greedy policy.
 
         Args:
-            state: Discrete state index (0-2999)
+            state: Discrete state index (0 to N_STATES-1)
 
         Returns:
             int: Action (0=UP, 1=STAY, 2=DOWN)
@@ -128,13 +119,7 @@ class QLearningAgent:
 
 def get_reward(event):
     """
-    Calculate reward from game event.
-
-    Simple reward structure:
-    - Hit ball: +0.1 (small positive for survival)
-    - Score point: +1.0
-    - Opponent scores: -1.0
-    - Otherwise: 0.0
+    Calculate reward from game event using config values.
 
     Args:
         event: Game event constant (from PongGame)
@@ -143,10 +128,12 @@ def get_reward(event):
         float: Reward value
     """
     if event == PongGame.EVENT_PLAYER_SCORE:
-        return 1.0
+        return config.REWARD_SCORE
     elif event == PongGame.EVENT_OPPONENT_SCORE:
-        return -1.0
+        return config.REWARD_MISS
     elif event == PongGame.EVENT_HIT:
-        return 0.1  # Small reward for hitting ball
+        return config.REWARD_HIT
+    elif event == PongGame.EVENT_TIMEOUT:
+        return config.REWARD_TIMEOUT
     else:
         return 0.0
