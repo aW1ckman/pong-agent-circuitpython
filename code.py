@@ -127,6 +127,7 @@ last_btn_b = True
 episode_rewards = 0.0
 wins_this_session = 0
 losses_this_session = 0
+draws_this_session = 0
 
 
 def update_display():
@@ -155,7 +156,7 @@ def run_episode_step():
     event = game.step(player_action, opponent_action)
 
     # Get reward
-    reward = get_reward(event, game)
+    reward = get_reward(event)
     episode_rewards += reward
 
     # Get next state
@@ -174,12 +175,14 @@ def end_episode():
     """Handle end of episode - stats, decay, reset."""
     global episode_rewards, frames_this_episode
     global player_wins, opponent_wins
-    global wins_this_session, losses_this_session
+    global wins_this_session, losses_this_session, draws_this_session
 
-    # Update win/loss counts
+    # Update win/loss/draw counts
     if game.winner == 'player':
         player_wins += 1
         wins_this_session += 1
+    elif game.winner == 'draw':
+        draws_this_session += 1
     else:
         opponent_wins += 1
         losses_this_session += 1
@@ -190,7 +193,8 @@ def end_episode():
     # Log progress every 50 episodes (reduce serial I/O overhead)
     if agent.episode_count % 50 == 0:
         stats = agent.get_stats()
-        win_rate = wins_this_session / max(1, wins_this_session + losses_this_session) * 100
+        total_decided = wins_this_session + losses_this_session
+        win_rate = wins_this_session / max(1, total_decided) * 100
         elapsed = time.monotonic()
         mins = int(elapsed // 60)
         secs = int(elapsed % 60)
@@ -198,7 +202,7 @@ def end_episode():
               f"eps={stats['epsilon']:.3f} | "
               f"reward={episode_rewards:+.1f} | "
               f"frames={frames_this_episode:3d} | "
-              f"W/L={wins_this_session}/{losses_this_session} ({win_rate:.0f}%) | "
+              f"W/L/D={wins_this_session}/{losses_this_session}/{draws_this_session} ({win_rate:.0f}%) | "
               f"cov={stats['coverage']:.1f}%")
 
     # Maybe save
@@ -221,10 +225,8 @@ def check_buttons():
     btn_a_pressed = not btn_a.value
     btn_b_pressed = not btn_b.value
 
-    # Button A: Toggle fast mode (on release)
-    if last_btn_a and not btn_a_pressed:  # Was pressed, now released
-        pass  # Detect on press instead
-    if btn_a_pressed and not last_btn_a:  # Just pressed
+    # Button A: Toggle fast mode (on press)
+    if btn_a_pressed and not last_btn_a:
         fast_mode = not fast_mode
         if fast_mode:
             print("FAST MODE ON - Display disabled")

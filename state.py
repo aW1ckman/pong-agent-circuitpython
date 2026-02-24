@@ -25,6 +25,13 @@ ACTION_STAY = 1
 ACTION_DOWN = 2
 N_ACTIONS = 3
 
+# Pre-computed constants (avoid division per call)
+_BIN_SIZE_X = SCREEN_WIDTH / BALL_X_BINS  # 24.0
+_BIN_SIZE_Y = SCREEN_HEIGHT / BALL_Y_BINS  # 24.0
+_INV_BIN_X = 1.0 / _BIN_SIZE_X  # Multiply is faster than divide
+_INV_BIN_Y = 1.0 / _BIN_SIZE_Y
+_HALF_PADDLE = PADDLE_HEIGHT // 2
+
 
 def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y):
     """
@@ -41,19 +48,17 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y):
         int: State index in range [0, 2999]
     """
     # Ball X position: 10 bins
-    bin_size_x = SCREEN_WIDTH / BALL_X_BINS
-    gx = int(ball_x / bin_size_x)
+    gx = int(ball_x * _INV_BIN_X)
     if gx >= BALL_X_BINS:
         gx = BALL_X_BINS - 1
-    if gx < 0:
+    elif gx < 0:
         gx = 0
 
     # Ball Y position: 10 bins
-    bin_size_y = SCREEN_HEIGHT / BALL_Y_BINS
-    gy = int(ball_y / bin_size_y)
+    gy = int(ball_y * _INV_BIN_Y)
     if gy >= BALL_Y_BINS:
         gy = BALL_Y_BINS - 1
-    if gy < 0:
+    elif gy < 0:
         gy = 0
 
     # Ball X velocity: 2 bins (left=0, right=1)
@@ -69,7 +74,7 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y):
 
     # Paddle-ball relative position: 5 bins
     # Calculate how far paddle center is from ball center
-    paddle_center = paddle_y + PADDLE_HEIGHT // 2
+    paddle_center = paddle_y + _HALF_PADDLE
     ball_center_y = ball_y + 4  # BALL_SIZE // 2
     delta = paddle_center - ball_center_y
 

@@ -6,7 +6,8 @@ Memory: 3000 states x 3 actions x 4 bytes (float32) = 36 KB
 """
 import random
 from ulab import numpy as np
-from state import N_STATES, N_ACTIONS, discretize
+from state import N_STATES, N_ACTIONS
+from game import PongGame
 
 
 class QLearningAgent:
@@ -38,6 +39,7 @@ class QLearningAgent:
         # Statistics
         self.episode_count = 0
         self.total_updates = 0
+        self.visited_count = 0  # Incremental tracking of non-zero state-actions
 
     def select_action(self, state):
         """
@@ -86,9 +88,16 @@ class QLearningAgent:
             max_next_q = float(np.max(self.q_table[next_state]))
             target = reward + self.gamma * max_next_q
 
+        # Track newly visited state-actions
+        was_zero = current_q == 0.0
+
         # Update Q-value
         new_q = current_q + self.alpha * (target - current_q)
         self.q_table[state, action] = new_q
+
+        # Increment visited count if this was a new state-action
+        if was_zero and new_q != 0.0:
+            self.visited_count += 1
 
         self.total_updates += 1
 
@@ -98,20 +107,13 @@ class QLearningAgent:
         self.episode_count += 1
 
     def get_stats(self):
-        """Return agent statistics for logging."""
-        # Count non-zero Q-values (visited state-actions)
-        visited = 0
-        for i in range(N_STATES):
-            for j in range(N_ACTIONS):
-                if self.q_table[i, j] != 0.0:
-                    visited += 1
-
+        """Return agent statistics for logging. O(1) using incremental tracking."""
         return {
             'episode': self.episode_count,
             'epsilon': self.epsilon,
             'updates': self.total_updates,
-            'visited': visited,
-            'coverage': visited / (N_STATES * N_ACTIONS) * 100
+            'visited': self.visited_count,
+            'coverage': self.visited_count / (N_STATES * N_ACTIONS) * 100
         }
 
     def set_hyperparameters(self, alpha=None, gamma=None, epsilon=None):
@@ -124,7 +126,7 @@ class QLearningAgent:
             self.epsilon = epsilon
 
 
-def get_reward(event, game):
+def get_reward(event):
     """
     Calculate reward from game event.
 
@@ -135,14 +137,11 @@ def get_reward(event, game):
     - Otherwise: 0.0
 
     Args:
-        event: Game event constant
-        game: PongGame instance
+        event: Game event constant (from PongGame)
 
     Returns:
         float: Reward value
     """
-    from game import PongGame
-
     if event == PongGame.EVENT_PLAYER_SCORE:
         return 1.0
     elif event == PongGame.EVENT_OPPONENT_SCORE:

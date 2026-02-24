@@ -15,8 +15,7 @@ import microcontroller
 from ulab import numpy as np
 
 # File paths
-QTABLE_PATH = '/qtable/qtable.npy'
-METADATA_PATH = '/qtable/metadata.bin'
+QTABLE_PATH = '/qtable.npy'
 
 # NVM layout (28 bytes total)
 # Bytes 0-3: Episode count (uint32)
@@ -127,7 +126,7 @@ def load_metadata():
         return defaults
 
 
-def check_qtable_writable():
+def check_filesystem_writable():
     """
     Check if filesystem is writable (training mode).
 
@@ -135,10 +134,10 @@ def check_qtable_writable():
         bool: True if writable
     """
     try:
-        with open('/qtable/test_write.tmp', 'w') as f:
+        with open('/test_write.tmp', 'w') as f:
             f.write('test')
         import os
-        os.remove('/qtable/test_write.tmp')
+        os.remove('/test_write.tmp')
         return True
     except OSError:
         return False
@@ -159,7 +158,7 @@ class PersistenceManager:
         self.save_interval_seconds = save_interval_seconds
         self.last_save_episode = 0
         self.last_save_time = 0
-        self.is_writable = check_qtable_writable()
+        self.is_writable = check_filesystem_writable()
 
         if self.is_writable:
             print("Filesystem writable - persistence enabled")

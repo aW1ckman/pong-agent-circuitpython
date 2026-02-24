@@ -59,11 +59,9 @@ class Ball:
 class Paddle:
     """Paddle that moves vertically."""
 
-    def __init__(self, x, is_player=True):
+    def __init__(self, x):
         self.x = x
         self.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
-        self.is_player = is_player
-        self.score = 0
 
     def move(self, action):
         """
@@ -94,27 +92,30 @@ class PongGame:
     EVENT_HIT = 1
     EVENT_PLAYER_SCORE = 2
     EVENT_OPPONENT_SCORE = 3
+    EVENT_TIMEOUT = 4
+
+    # Episode length cap (prevents infinite rallies stalling training)
+    MAX_FRAMES = 500
 
     def __init__(self):
         self.ball = Ball()
         # Player paddle on left
-        self.player = Paddle(PADDLE_MARGIN, is_player=True)
+        self.player = Paddle(PADDLE_MARGIN)
         # Opponent paddle on right
-        self.opponent = Paddle(
-            SCREEN_WIDTH - PADDLE_MARGIN - PADDLE_WIDTH,
-            is_player=False
-        )
+        self.opponent = Paddle(SCREEN_WIDTH - PADDLE_MARGIN - PADDLE_WIDTH)
         self.done = False
         self.winner = None
+        self.frame_count = 0
 
     def reset(self):
         """Reset game state for new episode."""
-        # Ball direction towards player (makes it start defending)
-        self.ball.reset(direction=-1)
+        # Random direction - trains both offense and defense
+        self.ball.reset()
         self.player.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
         self.opponent.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
         self.done = False
         self.winner = None
+        self.frame_count = 0
 
     def step(self, player_action, opponent_action):
         """
@@ -130,6 +131,8 @@ class PongGame:
         if self.done:
             return self.EVENT_NONE
 
+        self.frame_count += 1
+
         # Move paddles
         self.player.move(player_action)
         self.opponent.move(opponent_action)
@@ -144,7 +147,16 @@ class PongGame:
 
         # Check scoring (ball passed paddle)
         event = self._check_scoring()
-        return event
+        if event != self.EVENT_NONE:
+            return event
+
+        # Check timeout (prevents infinite rallies)
+        if self.frame_count >= self.MAX_FRAMES:
+            self.done = True
+            self.winner = 'draw'
+            return self.EVENT_TIMEOUT
+
+        return self.EVENT_NONE
 
     def _check_paddle_collisions(self):
         """Check and handle ball-paddle collisions."""
@@ -208,14 +220,12 @@ class PongGame:
 
         # Ball passed player paddle (opponent scores)
         if ball.x < 0:
-            self.opponent.score += 1
             self.done = True
             self.winner = 'opponent'
             return self.EVENT_OPPONENT_SCORE
 
         # Ball passed opponent paddle (player scores)
         if ball.x > SCREEN_WIDTH - BALL_SIZE:
-            self.player.score += 1
             self.done = True
             self.winner = 'player'
             return self.EVENT_PLAYER_SCORE
