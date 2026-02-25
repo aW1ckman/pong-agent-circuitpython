@@ -30,7 +30,7 @@ from game import (
     PongGame, SCREEN_WIDTH, SCREEN_HEIGHT,
     BALL_SIZE, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_MARGIN
 )
-from state import discretize, N_STATES
+from state import discretize, state_to_tuple, N_STATES
 from agent import QLearningAgent, get_reward
 from persistence import PersistenceManager
 
@@ -128,6 +128,15 @@ wins_this_session = 0
 losses_this_session = 0
 draws_this_session = 0
 
+# Per-interval bin visit histograms (reset after each log print)
+if config.TRACK_HISTOGRAMS:
+    hist_gx = [0] * config.BALL_X_BINS
+    hist_gy = [0] * config.BALL_Y_BINS
+    hist_vx = [0] * config.BALL_VX_BINS
+    hist_vy = [0] * config.BALL_VY_BINS
+    hist_py = [0] * config.PADDLE_DELTA_BINS
+    hist_opp = [0] * config.OPPONENT_DELTA_BINS
+
 print("--- TRAINING LOG ---")
 print("time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage")
 
@@ -156,6 +165,15 @@ def run_episode_step():
     # Get current state
     ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y = game.get_state_tuple()
     state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
+
+    if config.TRACK_HISTOGRAMS:
+        gx, gy, py_bin, opp_bin, vx_bin, vy_bin = state_to_tuple(state)
+        hist_gx[gx] += 1
+        hist_gy[gy] += 1
+        hist_vx[vx_bin] += 1
+        hist_vy[vy_bin] += 1
+        hist_py[py_bin] += 1
+        hist_opp[opp_bin] += 1
 
     # Select actions
     player_action = agent.select_action(state)
@@ -213,6 +231,22 @@ def end_episode():
               f"{episode_rewards:+.1f},{frames_this_episode},"
               f"{wins_this_session},{losses_this_session},{draws_this_session},"
               f"{win_rate:.1f},{stats['coverage']:.1f}")
+
+        if config.TRACK_HISTOGRAMS:
+            _j = '|'.join
+            print(f"HIST,gx:{_j(str(x) for x in hist_gx)},"
+                  f"gy:{_j(str(x) for x in hist_gy)},"
+                  f"vx:{_j(str(x) for x in hist_vx)},"
+                  f"vy:{_j(str(x) for x in hist_vy)},"
+                  f"py:{_j(str(x) for x in hist_py)},"
+                  f"opp:{_j(str(x) for x in hist_opp)}")
+            # Reset for next interval
+            for i in range(len(hist_gx)): hist_gx[i] = 0
+            for i in range(len(hist_gy)): hist_gy[i] = 0
+            for i in range(len(hist_vx)): hist_vx[i] = 0
+            for i in range(len(hist_vy)): hist_vy[i] = 0
+            for i in range(len(hist_py)): hist_py[i] = 0
+            for i in range(len(hist_opp)): hist_opp[i] = 0
 
     # Maybe save
     persistence.maybe_save(agent, player_wins, opponent_wins, time.monotonic())

@@ -40,6 +40,7 @@ MAX_FRAMES = 500            # Episode timeout (frames)
 SAVE_INTERVAL_EPISODES = 500
 SAVE_INTERVAL_SECONDS = 600
 LOG_INTERVAL = 50           # Print stats every N episodes
+TRACK_HISTOGRAMS = True     # Log per-bin visit distributions
 
 # === State Space ===
 BALL_X_BINS = 5
