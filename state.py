@@ -87,9 +87,9 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
     opponent_center = opponent_y + _HALF_PADDLE
     opp_delta = ball_center_y - opponent_center
 
-    if opp_delta < -20:
+    if opp_delta < -8:
         opp_bin = 0  # Ball above opponent (gap at top)
-    elif opp_delta > 20:
+    elif opp_delta > 8:
         opp_bin = 2  # Ball below opponent (gap at bottom)
     else:
         opp_bin = 1  # Opponent aligned with ball

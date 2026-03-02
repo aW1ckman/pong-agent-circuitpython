@@ -110,6 +110,57 @@ class QLearningAgent:
             self.epsilon = epsilon
 
 
+def analyze_opp_divergence(q_table):
+    """
+    Measure policy divergence across opponent_delta bins.
+
+    For each base state (gx, gy, vx, vy, py), checks whether the
+    best action changes when only opp_bin varies. Returns a compact
+    dict for serial logging.
+    """
+    from state import _STRIDE_GX, _STRIDE_GY, _STRIDE_PY, _STRIDE_OPP, _STRIDE_VX
+
+    n_opp = config.OPPONENT_DELTA_BINS
+    total = 0
+    visited = 0
+    divergent = 0
+    # Per-opp-bin action counts in divergent states
+    div_act = [0] * (n_opp * 3)
+
+    for gx in range(config.BALL_X_BINS):
+        for gy in range(config.BALL_Y_BINS):
+            for py_b in range(config.PADDLE_DELTA_BINS):
+                for vx_b in range(config.BALL_VX_BINS):
+                    for vy_b in range(config.BALL_VY_BINS):
+                        base = (gx * _STRIDE_GX + gy * _STRIDE_GY +
+                                py_b * _STRIDE_PY + vx_b * _STRIDE_VX + vy_b)
+                        total += 1
+
+                        actions = []
+                        any_visited = False
+                        for opp in range(n_opp):
+                            row = q_table[base + opp * _STRIDE_OPP]
+                            if float(np.max(row)) != 0.0 or float(np.min(row)) != 0.0:
+                                any_visited = True
+                            actions.append(int(np.argmax(row)))
+
+                        if not any_visited:
+                            continue
+                        visited += 1
+
+                        if not all(a == actions[0] for a in actions):
+                            divergent += 1
+                            for opp in range(n_opp):
+                                div_act[opp * 3 + actions[opp]] += 1
+
+    return {
+        'total': total,
+        'visited': visited,
+        'divergent': divergent,
+        'div_act': div_act
+    }
+
+
 def get_reward(event):
     """
     Calculate reward from game event using config values.

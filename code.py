@@ -31,7 +31,7 @@ from game import (
     BALL_SIZE, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_MARGIN
 )
 from state import discretize, state_to_tuple, N_STATES
-from agent import QLearningAgent, get_reward
+from agent import QLearningAgent, get_reward, analyze_opp_divergence
 from persistence import PersistenceManager
 
 config.print_config()
@@ -136,6 +136,8 @@ if config.TRACK_HISTOGRAMS:
     hist_vy = [0] * config.BALL_VY_BINS
     hist_py = [0] * config.PADDLE_DELTA_BINS
     hist_opp = [0] * config.OPPONENT_DELTA_BINS
+    # Per-opp-bin action choices: flat array [opp0_up, opp0_stay, opp0_down, opp1_up, ...]
+    hist_opp_act = [0] * (config.OPPONENT_DELTA_BINS * config.N_ACTIONS)
 
 print("--- TRAINING LOG ---")
 print("time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage")
@@ -175,9 +177,11 @@ def run_episode_step():
         hist_py[py_bin] += 1
         hist_opp[opp_bin] += 1
 
-    # Select actions
     player_action = agent.select_action(state)
     opponent_action = get_opponent_action()
+
+    if config.TRACK_HISTOGRAMS:
+        hist_opp_act[opp_bin * 3 + player_action] += 1
 
     # Step game
     event = game.step(player_action, opponent_action)
@@ -240,6 +244,8 @@ def end_episode():
                   f"vy:{_j(str(x) for x in hist_vy)},"
                   f"py:{_j(str(x) for x in hist_py)},"
                   f"opp:{_j(str(x) for x in hist_opp)}")
+            h = hist_opp_act
+            print(f"OPP_ACT,0:{h[0]}|{h[1]}|{h[2]},1:{h[3]}|{h[4]}|{h[5]},2:{h[6]}|{h[7]}|{h[8]}")
             # Reset for next interval
             for i in range(len(hist_gx)): hist_gx[i] = 0
             for i in range(len(hist_gy)): hist_gy[i] = 0
@@ -247,6 +253,18 @@ def end_episode():
             for i in range(len(hist_vy)): hist_vy[i] = 0
             for i in range(len(hist_py)): hist_py[i] = 0
             for i in range(len(hist_opp)): hist_opp[i] = 0
+            for i in range(len(hist_opp_act)): hist_opp_act[i] = 0
+
+    # Policy divergence analysis (runs infrequently — iterates full Q-table)
+    if (config.DIVERGENCE_INTERVAL > 0 and
+            agent.episode_count > 0 and
+            agent.episode_count % config.DIVERGENCE_INTERVAL == 0):
+        d = analyze_opp_divergence(agent.q_table)
+        pct = d['divergent'] / max(1, d['visited']) * 100
+        h = d['div_act']
+        print(f"DIVERGE,visited:{d['visited']}/{d['total']},"
+              f"divergent:{d['divergent']}({pct:.1f}%),"
+              f"0:{h[0]}|{h[1]}|{h[2]},1:{h[3]}|{h[4]}|{h[5]},2:{h[6]}|{h[7]}|{h[8]}")
 
     # Maybe save
     persistence.maybe_save(agent, player_wins, opponent_wins, time.monotonic())

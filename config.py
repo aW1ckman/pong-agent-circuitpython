@@ -6,8 +6,8 @@ Printed at startup for experiment reproducibility.
 """
 
 # === Experiment metadata ===
-EXPERIMENT_NAME = "v3-opponent-delta"
-EXPERIMENT_NOTES = "Added opponent_delta (3 bins) to state space, reduced ball_x to 5. Agent can see opponent position."
+EXPERIMENT_NAME = "v3.2-opp-threshold-8px"
+EXPERIMENT_NOTES = "Tightened opponent_delta thresholds from +-20px to +-8px. Same 4500 states, better bin distribution."
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
@@ -41,6 +41,7 @@ SAVE_INTERVAL_EPISODES = 500
 SAVE_INTERVAL_SECONDS = 600
 LOG_INTERVAL = 50           # Print stats every N episodes
 TRACK_HISTOGRAMS = True     # Log per-bin visit distributions
+DIVERGENCE_INTERVAL = 1000  # Run policy divergence analysis every N episodes (0=disabled)
 
 # === State Space ===
 BALL_X_BINS = 5
