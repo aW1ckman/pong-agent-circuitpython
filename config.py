@@ -5,9 +5,15 @@ All tunable parameters in one place.
 Printed at startup for experiment reproducibility.
 """
 
-# === Experiment metadata ===
-EXPERIMENT_NAME = "v3.2-opp-threshold-8px"
-EXPERIMENT_NOTES = "Tightened opponent_delta thresholds from +-20px to +-8px. Same 4500 states, better bin distribution."
+# === Experiment Condition Selector ===
+# Change this single value to switch between experimental conditions:
+#   1 = Static High   (REWARD_HIT = 0.1 constant)
+#   2 = Static Low    (REWARD_HIT = 0.01 constant)
+#   3 = Decay 1       (0.2 -> 0.01 over ~9200 episodes)
+#   4 = Decay 2       (0.1 -> 0.01 over ~9200 episodes)
+#   5 = Staged        (0.2 for first 3000 eps, then 0.01)
+#   6 = Reverse Decay (0.01 -> 0.2 over ~9200 episodes)
+CONDITION = 1
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
@@ -19,8 +25,63 @@ EPSILON_MIN = 0.01      # Minimum exploration rate
 # === Reward Structure ===
 REWARD_SCORE = 1.0      # Player scores a point
 REWARD_MISS = -1.0      # Opponent scores a point
-REWARD_HIT = 0.1        # Player paddle hits ball
 REWARD_TIMEOUT = 0.0    # Episode timeout (draw)
+
+# Reward schedule parameters (auto-configured by CONDITION)
+if CONDITION == 1:  # Static High
+    EXPERIMENT_NAME = "v5.0-c1-static-high"
+    EXPERIMENT_NOTES = "Static REWARD_HIT=0.1 baseline"
+    REWARD_HIT = 0.1
+    REWARD_SCHEDULE = "static"
+    REWARD_HIT_MIN = 0.1
+    REWARD_HIT_MAX = 0.1
+    REWARD_HIT_DECAY = 1.0
+    REWARD_HIT_TRANSITION_EP = 0
+elif CONDITION == 2:  # Static Low
+    EXPERIMENT_NAME = "v5.0-c2-static-low"
+    EXPERIMENT_NOTES = "Static REWARD_HIT=0.01 baseline"
+    REWARD_HIT = 0.01
+    REWARD_SCHEDULE = "static"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.01
+    REWARD_HIT_DECAY = 1.0
+    REWARD_HIT_TRANSITION_EP = 0
+elif CONDITION == 3:  # Decay 1
+    EXPERIMENT_NAME = "v5.0-c3-decay1"
+    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.2->0.01 over ~9200 eps"
+    REWARD_HIT = 0.2
+    REWARD_SCHEDULE = "decay"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.2
+    REWARD_HIT_DECAY = 0.99967
+    REWARD_HIT_TRANSITION_EP = 0
+elif CONDITION == 4:  # Decay 2
+    EXPERIMENT_NAME = "v5.0-c4-decay2"
+    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.1->0.01 over ~9200 eps"
+    REWARD_HIT = 0.1
+    REWARD_SCHEDULE = "decay"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.1
+    REWARD_HIT_DECAY = 0.99975
+    REWARD_HIT_TRANSITION_EP = 0
+elif CONDITION == 5:  # Staged
+    EXPERIMENT_NAME = "v5.0-c5-staged"
+    EXPERIMENT_NOTES = "Staged REWARD_HIT 0.2 for 3000 eps then 0.01"
+    REWARD_HIT = 0.2
+    REWARD_SCHEDULE = "staged"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.2
+    REWARD_HIT_DECAY = 1.0
+    REWARD_HIT_TRANSITION_EP = 3000
+elif CONDITION == 6:  # Reverse Decay
+    EXPERIMENT_NAME = "v5.0-c6-reverse"
+    EXPERIMENT_NOTES = "Reverse decaying REWARD_HIT 0.01->0.2 over ~9200 eps"
+    REWARD_HIT = 0.01
+    REWARD_SCHEDULE = "reverse"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.2
+    REWARD_HIT_DECAY = 1.00033
+    REWARD_HIT_TRANSITION_EP = 0
 
 # === Game Physics ===
 BALL_SPEED = 6.0        # Ball velocity (pixels/frame)
@@ -59,11 +120,13 @@ def print_config():
     """Print full configuration for logging."""
     print("=" * 50)
     print(f"EXPERIMENT: {EXPERIMENT_NAME}")
+    print(f"CONDITION: {CONDITION}")
     print(f"NOTES: {EXPERIMENT_NOTES}")
     print("-" * 50)
     print(f"ALPHA={ALPHA} GAMMA={GAMMA}")
     print(f"EPSILON={EPSILON_START}->{EPSILON_MIN} decay={EPSILON_DECAY}")
     print(f"REWARDS: score={REWARD_SCORE} miss={REWARD_MISS} hit={REWARD_HIT} timeout={REWARD_TIMEOUT}")
+    print(f"REWARD_SCHEDULE={REWARD_SCHEDULE} min={REWARD_HIT_MIN} max={REWARD_HIT_MAX} decay={REWARD_HIT_DECAY} transition={REWARD_HIT_TRANSITION_EP}")
     print(f"BALL_SPEED={BALL_SPEED} PADDLE_SPEED={PADDLE_SPEED}")
     print(f"OPPONENT={OPPONENT_TYPE} reaction={OPPONENT_REACTION} error={OPPONENT_ERROR}")
     print(f"MAX_FRAMES={MAX_FRAMES} STATES={N_STATES} ACTIONS={N_ACTIONS}")

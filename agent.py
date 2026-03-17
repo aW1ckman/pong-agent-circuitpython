@@ -21,6 +21,9 @@ class QLearningAgent:
         self.epsilon_decay = config.EPSILON_DECAY
         self.min_epsilon = config.EPSILON_MIN
 
+        # Reward schedule state
+        self.current_reward_hit = config.REWARD_HIT
+
         # Allocate Q-table at startup to avoid heap fragmentation
         self.q_table = np.zeros((N_STATES, N_ACTIONS), dtype=np.float)
 
@@ -86,9 +89,27 @@ class QLearningAgent:
         self.total_updates += 1
 
     def decay_epsilon(self):
-        """Decay exploration rate after each episode."""
+        """Decay exploration rate and update reward schedule after each episode."""
         self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+        self._update_reward_hit()
         self.episode_count += 1
+
+    def _update_reward_hit(self):
+        """Apply reward schedule to current_reward_hit based on config."""
+        schedule = config.REWARD_SCHEDULE
+        if schedule == "decay":
+            self.current_reward_hit = max(
+                config.REWARD_HIT_MIN,
+                self.current_reward_hit * config.REWARD_HIT_DECAY
+            )
+        elif schedule == "staged":
+            if self.episode_count >= config.REWARD_HIT_TRANSITION_EP:
+                self.current_reward_hit = config.REWARD_HIT_MIN
+        elif schedule == "reverse":
+            self.current_reward_hit = min(
+                config.REWARD_HIT_MAX,
+                self.current_reward_hit * config.REWARD_HIT_DECAY
+            )
 
     def get_stats(self):
         """Return agent statistics for logging. O(1) using incremental tracking."""
@@ -161,12 +182,13 @@ def analyze_opp_divergence(q_table):
     }
 
 
-def get_reward(event):
+def get_reward(event, reward_hit):
     """
-    Calculate reward from game event using config values.
+    Calculate reward from game event.
 
     Args:
         event: Game event constant (from PongGame)
+        reward_hit: Current hit reward value (from agent's reward schedule)
 
     Returns:
         float: Reward value
@@ -176,7 +198,7 @@ def get_reward(event):
     elif event == PongGame.EVENT_OPPONENT_SCORE:
         return config.REWARD_MISS
     elif event == PongGame.EVENT_HIT:
-        return config.REWARD_HIT
+        return reward_hit
     elif event == PongGame.EVENT_TIMEOUT:
         return config.REWARD_TIMEOUT
     else:

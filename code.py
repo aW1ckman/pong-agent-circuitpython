@@ -140,7 +140,7 @@ if config.TRACK_HISTOGRAMS:
     hist_opp_act = [0] * (config.OPPONENT_DELTA_BINS * config.N_ACTIONS)
 
 print("--- TRAINING LOG ---")
-print("time,episode,epsilon,reward,frames,wins,losses,draws,win_rate,coverage")
+print("time,episode,epsilon,reward_hit,reward,frames,wins,losses,draws,win_rate,coverage")
 
 
 def update_display():
@@ -187,7 +187,7 @@ def run_episode_step():
     event = game.step(player_action, opponent_action)
 
     # Get reward
-    reward = get_reward(event)
+    reward = get_reward(event, agent.current_reward_hit)
     episode_rewards += reward
 
     # Get next state
@@ -232,6 +232,7 @@ def end_episode():
 
         # CSV format for parsing
         print(f"{mins:02d}:{secs:02d},{stats['episode']},{stats['epsilon']:.4f},"
+              f"{agent.current_reward_hit:.4f},"
               f"{episode_rewards:+.1f},{frames_this_episode},"
               f"{wins_this_session},{losses_this_session},{draws_this_session},"
               f"{win_rate:.1f},{stats['coverage']:.1f}")
