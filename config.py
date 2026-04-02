@@ -9,17 +9,17 @@ Printed at startup for experiment reproducibility.
 # Change this single value to switch between experimental conditions:
 #   1 = Static High   (REWARD_HIT = 0.1 constant)
 #   2 = Static Low    (REWARD_HIT = 0.01 constant)
-#   3 = Decay 1       (0.2 -> 0.01 over ~9200 episodes)
-#   4 = Decay 2       (0.1 -> 0.01 over ~9200 episodes)
-#   5 = Staged        (0.2 for first 3000 eps, then 0.01)
-#   6 = Reverse Decay (0.01 -> 0.2 over ~9200 episodes)
+#   3 = Decay 1       (0.2 -> 0.01 over ~3600 episodes)
+#   4 = Decay 2       (0.1 -> 0.01 over ~3600 episodes)
+#   5 = Staged        (0.2 for first 1174 eps, then 0.01)
+#   6 = Reverse Decay (0.01 -> 0.2 over ~3600 episodes)
 CONDITION = 1
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
 GAMMA = 0.95            # Discount factor
 EPSILON_START = 1.0     # Initial exploration rate
-EPSILON_DECAY = 0.9995  # Per-episode multiplier (reaches 0.01 at ~9200 eps)
+EPSILON_DECAY = 0.99872 # Per-episode multiplier (reaches 0.01 at ~3600 eps)
 EPSILON_MIN = 0.01      # Minimum exploration rate
 
 # === Reward Structure ===
@@ -48,39 +48,39 @@ elif CONDITION == 2:  # Static Low
     REWARD_HIT_TRANSITION_EP = 0
 elif CONDITION == 3:  # Decay 1
     EXPERIMENT_NAME = "v5.0-c3-decay1"
-    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.2->0.01 over ~9200 eps"
+    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.2->0.01 over ~3600 eps"
     REWARD_HIT = 0.2
     REWARD_SCHEDULE = "decay"
     REWARD_HIT_MIN = 0.01
     REWARD_HIT_MAX = 0.2
-    REWARD_HIT_DECAY = 0.99967
+    REWARD_HIT_DECAY = 0.99917
     REWARD_HIT_TRANSITION_EP = 0
 elif CONDITION == 4:  # Decay 2
     EXPERIMENT_NAME = "v5.0-c4-decay2"
-    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.1->0.01 over ~9200 eps"
+    EXPERIMENT_NOTES = "Decaying REWARD_HIT 0.1->0.01 over ~3600 eps"
     REWARD_HIT = 0.1
     REWARD_SCHEDULE = "decay"
     REWARD_HIT_MIN = 0.01
     REWARD_HIT_MAX = 0.1
-    REWARD_HIT_DECAY = 0.99975
+    REWARD_HIT_DECAY = 0.99936
     REWARD_HIT_TRANSITION_EP = 0
 elif CONDITION == 5:  # Staged
     EXPERIMENT_NAME = "v5.0-c5-staged"
-    EXPERIMENT_NOTES = "Staged REWARD_HIT 0.2 for 3000 eps then 0.01"
+    EXPERIMENT_NOTES = "Staged REWARD_HIT 0.2 for 1174 eps then 0.01"
     REWARD_HIT = 0.2
     REWARD_SCHEDULE = "staged"
     REWARD_HIT_MIN = 0.01
     REWARD_HIT_MAX = 0.2
     REWARD_HIT_DECAY = 1.0
-    REWARD_HIT_TRANSITION_EP = 3000
+    REWARD_HIT_TRANSITION_EP = 1174
 elif CONDITION == 6:  # Reverse Decay
     EXPERIMENT_NAME = "v5.0-c6-reverse"
-    EXPERIMENT_NOTES = "Reverse decaying REWARD_HIT 0.01->0.2 over ~9200 eps"
+    EXPERIMENT_NOTES = "Reverse decaying REWARD_HIT 0.01->0.2 over ~3600 eps"
     REWARD_HIT = 0.01
     REWARD_SCHEDULE = "reverse"
     REWARD_HIT_MIN = 0.01
     REWARD_HIT_MAX = 0.2
-    REWARD_HIT_DECAY = 1.00033
+    REWARD_HIT_DECAY = 1.00083
     REWARD_HIT_TRANSITION_EP = 0
 
 # === Game Physics ===
@@ -93,8 +93,8 @@ PADDLE_MARGIN = 10      # Distance from screen edge
 
 # === Opponent Settings ===
 OPPONENT_TYPE = "tracking"  # "random" or "tracking"
-OPPONENT_REACTION = 0.5     # Tracking: probability of reacting per frame
-OPPONENT_ERROR = 15         # Tracking: dead zone in pixels
+OPPONENT_REACTION = 0.4     # Tracking: probability of reacting per frame
+OPPONENT_ERROR = 20         # Tracking: dead zone in pixels
 
 # === Training Settings ===
 MAX_FRAMES = 500            # Episode timeout (frames)

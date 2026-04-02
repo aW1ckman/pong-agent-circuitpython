@@ -19,47 +19,48 @@ Reward schedule strategy
 
 ## Experimental Conditions
 
-All experiments are run from scratch on the V3.2 codebase. Each condition is run multiple times to allow averaging across runs.
+All experiments are run from scratch on the V5.0 codebase. Each condition is run multiple times to allow averaging across runs.
 
 ### 1. Static High (Baseline)
 - REWARD_HIT = 0.1 throughout
-- Config: `REWARD_SCHEDULE = "static"`
+- Config: `CONDITION = 1`
 
 ### 2. Static Low
 - REWARD_HIT = 0.01 throughout
-- Config: `REWARD_SCHEDULE = "static"`, `REWARD_HIT = 0.01`
+- Config: `CONDITION = 2`
 
 ### 3. Decaying 1
 - REWARD_HIT starts at 0.2, decays per-episode to 0.01
 - Decay mechanism: multiplicative per episode (mirrors epsilon decay)
-- Decay rate: 0.99967 (reaches 0.01 at ~9200 eps, matching epsilon schedule)
-- Config: `REWARD_SCHEDULE = "decay"`, `REWARD_HIT = 0.2`, `REWARD_HIT_MIN = 0.01`, `REWARD_HIT_DECAY = 0.99967`
+- Decay rate: 0.99917 (reaches 0.01 at ~3600 eps, matching epsilon schedule)
+- Config: `CONDITION = 3`
 
 ### 4. Decaying 2
 - REWARD_HIT starts at 0.1, decays per-episode to 0.01
 - Same structure as Decaying 1, but different starting point
-- Decay rate: 0.99975 (reaches 0.01 at ~9200 eps)
-- Config: `REWARD_SCHEDULE = "decay"`, `REWARD_HIT = 0.1`, `REWARD_HIT_MIN = 0.01`, `REWARD_HIT_DECAY = 0.99975`
+- Decay rate: 0.99936 (reaches 0.01 at ~3600 eps)
+- Config: `CONDITION = 4`
 
 ### 5. Staged
-- REWARD_HIT = 0.2 for first 3000 episodes, then drops to 0.01
+- REWARD_HIT = 0.2 for first 1174 episodes, then drops to 0.01
+- Transition at ~1/3 through training (same ratio as original 3000/9200)
 - Sharp transition — tests whether a sudden shift forces offensive learning
-- Config: `REWARD_SCHEDULE = "staged"`, `REWARD_HIT = 0.2`, `REWARD_HIT_MIN = 0.01`, `REWARD_HIT_TRANSITION_EP = 3000`
+- Config: `CONDITION = 5`
 
 ### 6. Reverse Decaying
 - REWARD_HIT starts at 0.01, grows per-episode to 0.2
 - Growth mechanism: multiplicative per episode (inverse of decay)
-- Growth rate: 1.00033 (reaches 0.2 at ~9200 eps)
-- Config: `REWARD_SCHEDULE = "reverse"`, `REWARD_HIT = 0.01`, `REWARD_HIT_MAX = 0.2`, `REWARD_HIT_DECAY = 1.00033`
+- Growth rate: 1.00083 (reaches 0.2 at ~3600 eps)
+- Config: `CONDITION = 6`
 
 ## Controls (held constant across all experiments)
-- State space: V3.2 (4500 states, ±8px opponent thresholds)
-- Epsilon: 1.0 → 0.01 with decay=0.9995
+- State space: 4500 states, ±8px opponent thresholds
+- Epsilon: 1.0 → 0.01 with decay=0.99872 (converges at ~3600 eps)
 - Alpha: 0.1, Gamma: 0.95
-- Opponent: tracking, reaction=0.5, error=15
+- Opponent: tracking, reaction=0.4, error=20 (slightly easier than V3.2)
 - Ball speed: 6.0
 - MAX_FRAMES: 500
-- Training duration: 120 minutes each (~9600+ episodes)
+- Training duration: 45 minutes each (~3600 episodes)
 
 ## Measurement Framework
 For each experiment, capture at LOG_INTERVAL (50 episodes):
@@ -68,12 +69,12 @@ For each experiment, capture at LOG_INTERVAL (50 episodes):
 - OPP_ACT: action distribution per opponent_delta bin
 - DIVERGE: policy divergence analysis (every 1000 episodes)
 
-Note: `reward_hit` column added to CSV to track the current hit reward value over time.
+Note: `reward_hit` column in CSV tracks the current hit reward value over time.
 
 ## Implementation
-- **`config.py`**: Add `REWARD_SCHEDULE`, `REWARD_HIT_MIN`, `REWARD_HIT_MAX`, `REWARD_HIT_DECAY`, `REWARD_HIT_TRANSITION_EP`
-- **`agent.py`**: Add `decay_reward_hit()` method called from `decay_epsilon()`. Modify `get_reward()` to use `current_reward_hit` instead of static config.
-- **`code.py`**: Log current `REWARD_HIT` in CSV output. Pass `reward_hit` to `get_reward()`.
+- **`config.py`**: `CONDITION` selector (1-6) auto-configures all reward schedule params.
+- **`agent.py`**: `_update_reward_hit()` method called from `decay_epsilon()`. `get_reward()` takes `reward_hit` parameter.
+- **`code.py`**: Logs current `reward_hit` in CSV output. Passes `agent.current_reward_hit` to `get_reward()`.
 
 ## Analysis Plan
 1. Plot win rate over time for all 6 conditions
@@ -85,7 +86,8 @@ Note: `reward_hit` column added to CSV to track the current hit reward value ove
 
 ## Considerations
 - **Real-time Decay**: An alternative condition where REWARD_HIT decays within each episode (per-frame) rather than per-episode. Not included in the main experiment set due to added complexity and difficulty comparing against per-episode schedules, but could be explored as follow-up work.
-- Could increase training duration or adjust epsilon decay rate to ensure all experiments consistently reach 9000+ episodes.
+- **Training duration**: 45 min chosen for faster iteration across conditions. If results are inconclusive, individual conditions can be re-run for longer.
+- **Opponent difficulty**: Slightly easier (reaction=0.4, error=20) than V3.2 (reaction=0.5, error=15) to give the agent better odds to learn offense in fewer episodes.
 
 ## Narrative Arc for Dissertation
 1. **Motivation**: Static reward reduction hurts (V3 experiments proved this)
