@@ -8,12 +8,13 @@ Printed at startup for experiment reproducibility.
 # === Experiment Condition Selector ===
 # Change this single value to switch between experimental conditions:
 #   1 = Static High   (REWARD_HIT = 0.1 constant)
-#   2 = Static Low    (REWARD_HIT = 0.01 constant)
+#   2 = Static Very high    (REWARD_HIT = 0.2 constant)
 #   3 = Decay 1       (0.2 -> 0.01 over ~3600 episodes)
 #   4 = Decay 2       (0.1 -> 0.01 over ~3600 episodes)
 #   5 = Staged        (0.2 for first 1174 eps, then 0.01)
 #   6 = Reverse Decay (0.01 -> 0.2 over ~3600 episodes)
-CONDITION = 1
+#   2 = Static Low    (REWARD_HIT = 0.01 constant)
+CONDITION = 7
 
 # === Q-Learning Hyperparameters ===
 ALPHA = 0.1             # Learning rate
@@ -37,13 +38,13 @@ if CONDITION == 1:  # Static High
     REWARD_HIT_MAX = 0.1
     REWARD_HIT_DECAY = 1.0
     REWARD_HIT_TRANSITION_EP = 0
-elif CONDITION == 2:  # Static Low
-    EXPERIMENT_NAME = "v5.0-c2-static-low"
-    EXPERIMENT_NOTES = "Static REWARD_HIT=0.01 baseline"
-    REWARD_HIT = 0.01
+elif CONDITION == 2:  # Static Very high
+    EXPERIMENT_NAME = "v5.0-c2-static-very-high"
+    EXPERIMENT_NOTES = "Static REWARD_HIT=0.2 baseline"
+    REWARD_HIT = 0.2
     REWARD_SCHEDULE = "static"
-    REWARD_HIT_MIN = 0.01
-    REWARD_HIT_MAX = 0.01
+    REWARD_HIT_MIN = 0.2
+    REWARD_HIT_MAX = 0.2
     REWARD_HIT_DECAY = 1.0
     REWARD_HIT_TRANSITION_EP = 0
 elif CONDITION == 3:  # Decay 1
@@ -82,7 +83,15 @@ elif CONDITION == 6:  # Reverse Decay
     REWARD_HIT_MAX = 0.2
     REWARD_HIT_DECAY = 1.00083
     REWARD_HIT_TRANSITION_EP = 0
-
+if CONDITION == 7:  # Static Low
+    EXPERIMENT_NAME = "v5.0-c7-static-low"
+    EXPERIMENT_NOTES = "Static REWARD_HIT=0.01 baseline"
+    REWARD_HIT = 0.01
+    REWARD_SCHEDULE = "static"
+    REWARD_HIT_MIN = 0.01
+    REWARD_HIT_MAX = 0.01
+    REWARD_HIT_DECAY = 1.0
+    REWARD_HIT_TRANSITION_EP = 0
 # === Game Physics ===
 BALL_SPEED = 6.0        # Ball velocity (pixels/frame)
 PADDLE_SPEED = 5        # Paddle velocity (pixels/frame)
