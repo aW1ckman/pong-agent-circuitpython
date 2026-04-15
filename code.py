@@ -30,7 +30,7 @@ from game import (
     PongGame, SCREEN_WIDTH, SCREEN_HEIGHT,
     BALL_SIZE, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_MARGIN
 )
-from state import discretize, state_to_tuple, N_STATES
+from state import discretise, state_to_tuple, N_STATES
 from agent import QLearningAgent, get_reward, analyze_opp_divergence
 from persistence import PersistenceManager
 
@@ -166,7 +166,7 @@ def run_episode_step():
 
     # Get current state
     ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y = game.get_state_tuple()
-    state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
+    state = discretise(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
 
     if config.TRACK_HISTOGRAMS:
         gx, gy, py_bin, opp_bin, vx_bin, vy_bin = state_to_tuple(state)
@@ -192,7 +192,7 @@ def run_episode_step():
 
     # Get next state
     ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y = game.get_state_tuple()
-    next_state = discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
+    next_state = discretise(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y)
 
     # Q-learning update
     agent.update(state, player_action, reward, next_state, game.done)

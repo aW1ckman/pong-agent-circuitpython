@@ -48,13 +48,6 @@ class QLearningAgent:
             # Exploit: best action from Q-table
             return int(np.argmax(self.q_table[state]))
 
-    def select_action_greedy(self, state):
-        """
-        Select best action (no exploration).
-        Use for inference/evaluation.
-        """
-        return int(np.argmax(self.q_table[state]))
-
     def update(self, state, action, reward, next_state, done):
         """
         Update Q-value using Q-learning update rule.

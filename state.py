@@ -27,7 +27,7 @@ _STRIDE_OPP = config.BALL_VX_BINS * config.BALL_VY_BINS
 _STRIDE_VX = config.BALL_VY_BINS
 
 
-def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
+def discretise(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
     """
     Convert continuous state to discrete index.
 
