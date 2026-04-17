@@ -902,25 +902,40 @@ def plot_state_visitation(all_data):
 
 # ── Statistical Analysis ───────────────────────────────────────
 
-def run_statistical_tests(all_data):
-    """Run pairwise statistical tests between conditions."""
-    final = get_win_rates_at_episode(all_data)
+def _format_significance(p):
+    """Return significance stars for a p-value."""
+    if p < 0.001:
+        return "***"
+    if p < 0.01:
+        return "**"
+    if p < 0.05:
+        return "*"
+    return "ns"
 
-    print("\n" + "=" * 70)
-    print("STATISTICAL ANALYSIS")
-    print("=" * 70)
+
+def _build_statistical_report(final):
+    """Build the full statistical report as a list of lines.
+
+    Keeps all formatting in one place so it can be printed to stdout
+    and written to a file without duplication.
+    """
+    lines = []
+    out = lines.append
+
+    out("STATISTICAL ANALYSIS: Q-Learning Pong Reward Scheduling")
+    out("=" * 70)
 
     # Summary table
-    print(f"\nWin Rate at Episode {COMPARE_EPISODE}:")
-    print(f"{'Condition':<22} {'Mean':>7} {'SD':>7} {'Min':>7} {'Max':>7} {'n':>3}")
-    print("-" * 55)
+    out(f"\nWin Rate at Episode {COMPARE_EPISODE}:")
+    out(f"{'Condition':<22} {'Mean':>7} {'SD':>7} {'Min':>7} {'Max':>7} {'n':>3}")
+    out("-" * 55)
     for cond in [7, 1, 2, 6, 4, 3, 5]:
         if cond not in final:
             continue
         vals = final[cond]
         label = CONDITIONS[cond][0]
-        print(f"{label:<22} {np.mean(vals):>6.1f}% {np.std(vals):>6.1f}% "
-              f"{np.min(vals):>6.1f}% {np.max(vals):>6.1f}% {len(vals):>3}")
+        out(f"{label:<22} {np.mean(vals):>6.1f}% {np.std(vals):>6.1f}% "
+            f"{np.min(vals):>6.1f}% {np.max(vals):>6.1f}% {len(vals):>3}")
 
     # Key pairwise comparisons
     comparisons = [
@@ -933,9 +948,9 @@ def run_statistical_tests(all_data):
         (1, 7, "Static 0.1 vs Static 0.01 (hit reward magnitude)"),
     ]
 
-    print("\nPairwise Comparisons (Mann-Whitney U test):")
-    print(f"{'Comparison':<55} {'U':>8} {'p-value':>10} {'Effect':>8} {'Sig':>5}")
-    print("-" * 90)
+    out("\nPairwise Comparisons (Mann-Whitney U test):")
+    out(f"{'Comparison':<55} {'U':>8} {'p-value':>10} {'Effect':>8} {'Sig':>5}")
+    out("-" * 90)
 
     for c1, c2, desc in comparisons:
         if c1 not in final or c2 not in final:
@@ -947,67 +962,46 @@ def run_statistical_tests(all_data):
         n1, n2 = len(v1), len(v2)
         effect = 1 - (2 * u_stat) / (n1 * n2)
 
-        sig = "***" if p_value < 0.001 else "**" if p_value < 0.01 else "*" if p_value < 0.05 else "ns"
-        print(f"{desc:<55} {u_stat:>8.1f} {p_value:>10.4f} {effect:>+7.3f} {sig:>5}")
+        sig = _format_significance(p_value)
+        out(f"{desc:<55} {u_stat:>8.1f} {p_value:>10.4f} {effect:>+7.3f} {sig:>5}")
 
-    print("\nSignificance: * p<0.05, ** p<0.01, *** p<0.001, ns = not significant")
-    print("Effect size: rank-biserial correlation (positive = first condition higher)")
+    out("\nSignificance: * p<0.05, ** p<0.01, *** p<0.001, ns = not significant")
+    out("Effect size: rank-biserial correlation (positive = first condition higher)")
 
     # Group comparison: scheduled vs static
     scheduled = np.concatenate([final[c] for c in [3, 4, 5] if c in final])
     static = np.concatenate([final[c] for c in [1, 2, 7] if c in final])
 
-    if len(scheduled) > 0 and len(static) > 0:
+    l1, l2 = len(scheduled), len(static)
+
+    if l1 > 0 and l2 > 0:
         u, p = stats.mannwhitneyu(scheduled, static, alternative="greater")
-        print(f"\nGroup test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
-        print(f"  Scheduled mean: {np.mean(scheduled):.1f}% (n={len(scheduled)})")
-        print(f"  Static mean:    {np.mean(static):.1f}% (n={len(static)})")
-        print(f"  Mann-Whitney U={u:.1f}, p={p:.6f} (one-sided, scheduled > static)")
+        u2, p2 = stats.mannwhitneyu(scheduled, static, alternative="two-sided")
+        stat1 = 1 - (2 * u) / (l1 * l2)
+        stat2 = 1 - (2 * u2) / (l1 * l2)
+        sig1 = _format_significance(p)
+        sig2 = _format_significance(p2)
+        out(f"\nGroup test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
+        out(f"  Scheduled mean: {np.mean(scheduled):.1f}% (n={len(scheduled)})")
+        out(f"  Static mean:    {np.mean(static):.1f}% (n={len(static)})")
+        out(f"  Mann-Whitney U={u:.1f}, p={p:.6f}, e={stat1:.3f}, s={sig1} (one-sided, scheduled > static)")
+        out(f"  Mann-Whitney U={u2:.1f}, p={p2:.6f}, e={stat2:.3f}, s={sig2} (two-sided, scheduled > static)")
 
-    # Save to file
+    return lines
+
+
+def run_statistical_tests(all_data):
+    """Run pairwise statistical tests between conditions."""
+    final = get_win_rates_at_episode(all_data)
+    report = _build_statistical_report(final)
+
+    # Print to stdout
+    print()
+    print("\n".join(report))
+
+    # Write to file
     with open(RESULTS_DIR / "statistical_analysis.txt", "w") as f:
-        import io, contextlib
-        # Re-run with output captured
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            # Repeat the print statements (simpler than refactoring)
-            print("STATISTICAL ANALYSIS: Q-Learning Pong Reward Scheduling")
-            print("=" * 70)
-            print(f"\nWin Rate at Episode {COMPARE_EPISODE}:")
-            print(f"{'Condition':<22} {'Mean':>7} {'SD':>7} {'Min':>7} {'Max':>7} {'n':>3}")
-            print("-" * 55)
-            for cond in [7, 1, 2, 6, 4, 3, 5]:
-                if cond not in final:
-                    continue
-                vals = final[cond]
-                label = CONDITIONS[cond][0]
-                print(f"{label:<22} {np.mean(vals):>6.1f}% {np.std(vals):>6.1f}% "
-                      f"{np.min(vals):>6.1f}% {np.max(vals):>6.1f}% {len(vals):>3}")
-
-            print(f"\nPairwise Comparisons (Mann-Whitney U test):")
-            print(f"{'Comparison':<55} {'U':>8} {'p-value':>10} {'Effect':>8} {'Sig':>5}")
-            print("-" * 90)
-            for c1, c2, desc in comparisons:
-                if c1 not in final or c2 not in final:
-                    continue
-                v1, v2 = final[c1], final[c2]
-                u_stat, p_value = stats.mannwhitneyu(v1, v2, alternative="two-sided")
-                n1, n2 = len(v1), len(v2)
-                effect = 1 - (2 * u_stat) / (n1 * n2)
-                sig = "***" if p_value < 0.001 else "**" if p_value < 0.01 else "*" if p_value < 0.05 else "ns"
-                print(f"{desc:<55} {u_stat:>8.1f} {p_value:>10.4f} {effect:>+7.3f} {sig:>5}")
-
-            print("\nSignificance: * p<0.05, ** p<0.01, *** p<0.001, ns = not significant")
-            print("Effect size: rank-biserial correlation (positive = first condition higher)")
-
-            if len(scheduled) > 0 and len(static) > 0:
-                u, p = stats.mannwhitneyu(scheduled, static, alternative="greater")
-                print(f"\nGroup test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
-                print(f"  Scheduled mean: {np.mean(scheduled):.1f}% (n={len(scheduled)})")
-                print(f"  Static mean:    {np.mean(static):.1f}% (n={len(static)})")
-                print(f"  Mann-Whitney U={u:.1f}, p={p:.6f} (one-sided, scheduled > static)")
-
-        f.write(buf.getvalue())
+        f.write("\n".join(report) + "\n")
 
     print("  Saved: statistical_analysis.txt")
 

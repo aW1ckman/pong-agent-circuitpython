@@ -29,4 +29,5 @@ Effect size: rank-biserial correlation (positive = first condition higher)
 Group test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):
   Scheduled mean: 38.5% (n=15)
   Static mean:    35.5% (n=15)
-  Mann-Whitney U=171.0, p=0.008041 (one-sided, scheduled > static)
+  Mann-Whitney U=171.0, p=0.008041, e=-0.520, s=** (one-sided, scheduled > static)
+  Mann-Whitney U=171.0, p=0.016081, e=-0.520, s=* (two-sided, scheduled > static)
