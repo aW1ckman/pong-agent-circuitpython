@@ -1,4 +1,4 @@
-STATISTICAL ANALYSIS � Q-Learning Pong Reward Scheduling
+STATISTICAL ANALYSIS: Q-Learning Pong Reward Scheduling
 ======================================================================
 
 Win Rate at Episode 5000:
@@ -26,7 +26,7 @@ Static 0.1 vs Static 0.01 (hit reward magnitude)             5.0     0.1388  +0.
 Significance: * p<0.05, ** p<0.01, *** p<0.001, ns = not significant
 Effect size: rank-biserial correlation (positive = first condition higher)
 
-Group test � Scheduled (C3+C4+C5) vs Static (C1+C2+C7):
+Group test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):
   Scheduled mean: 38.5% (n=15)
   Static mean:    35.5% (n=15)
   Mann-Whitney U=171.0, p=0.008041 (one-sided, scheduled > static)

@@ -424,7 +424,7 @@ def plot_win_rate_over_time(all_data):
 
     ax.set_xlabel("Episode")
     ax.set_ylabel("Win Rate (%)")
-    ax.set_title("Win Rate Over Training — All Conditions (mean +/- SE, n=5 runs)")
+    ax.set_title("Win Rate Over Training (mean +/- SE, n=5 runs)")
     ax.legend(loc="upper left")
     ax.set_xlim(0, common_eps[-1])
     ax.set_ylim(0, 55)
@@ -959,7 +959,7 @@ def run_statistical_tests(all_data):
 
     if len(scheduled) > 0 and len(static) > 0:
         u, p = stats.mannwhitneyu(scheduled, static, alternative="greater")
-        print(f"\nGroup test — Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
+        print(f"\nGroup test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
         print(f"  Scheduled mean: {np.mean(scheduled):.1f}% (n={len(scheduled)})")
         print(f"  Static mean:    {np.mean(static):.1f}% (n={len(static)})")
         print(f"  Mann-Whitney U={u:.1f}, p={p:.6f} (one-sided, scheduled > static)")
@@ -971,7 +971,7 @@ def run_statistical_tests(all_data):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             # Repeat the print statements (simpler than refactoring)
-            print("STATISTICAL ANALYSIS — Q-Learning Pong Reward Scheduling")
+            print("STATISTICAL ANALYSIS: Q-Learning Pong Reward Scheduling")
             print("=" * 70)
             print(f"\nWin Rate at Episode {COMPARE_EPISODE}:")
             print(f"{'Condition':<22} {'Mean':>7} {'SD':>7} {'Min':>7} {'Max':>7} {'n':>3}")
@@ -1002,7 +1002,7 @@ def run_statistical_tests(all_data):
 
             if len(scheduled) > 0 and len(static) > 0:
                 u, p = stats.mannwhitneyu(scheduled, static, alternative="greater")
-                print(f"\nGroup test — Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
+                print(f"\nGroup test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):")
                 print(f"  Scheduled mean: {np.mean(scheduled):.1f}% (n={len(scheduled)})")
                 print(f"  Static mean:    {np.mean(static):.1f}% (n={len(static)})")
                 print(f"  Mann-Whitney U={u:.1f}, p={p:.6f} (one-sided, scheduled > static)")
