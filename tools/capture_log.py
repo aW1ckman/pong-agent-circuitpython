@@ -1,9 +1,5 @@
 """
 Serial Log Capture Tool for Q-Learning Pong Experiments
-
-Captures serial output from Adafruit CLUE to timestamped log files.
-Auto-reconnects when device disconnects.
-
 Usage:
     python tools/capture_log.py COM3
     python tools/capture_log.py COM3 --name "experiment-name"
@@ -20,7 +16,6 @@ from datetime import datetime
 
 
 def find_clue_port():
-    """Auto-detect CLUE serial port."""
     ports = serial.tools.list_ports.comports()
     for port in ports:
         if 'USB' in port.description or 'Serial' in port.description:
@@ -29,7 +24,6 @@ def find_clue_port():
 
 
 def create_log_file(name):
-    """Create timestamped log file."""
     log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
     os.makedirs(log_dir, exist_ok=True)
 
