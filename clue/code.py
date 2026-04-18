@@ -1,11 +1,5 @@
 """
 Q-Learning Pong for Adafruit CLUE
-
-Main entry point - handles display, game loop, and training.
-
-Controls:
-- Button A: Toggle fast training mode (no display, 10-100x faster)
-- Button B: Force save checkpoint
 """
 import gc
 import time
@@ -24,7 +18,6 @@ time.sleep(0.5)
 gc.collect()
 print(f"Initial free memory: {gc.mem_free()} bytes")
 
-# Import config first, then game modules
 import config
 from game import (
     PongGame, SCREEN_WIDTH, SCREEN_HEIGHT,
@@ -79,7 +72,7 @@ opponent_paddle = vectorio.Rectangle(
 )
 group.append(opponent_paddle)
 
-# Center line (dashed effect with gray rectangles)
+# Center line
 CENTER_LINE_X = SCREEN_WIDTH // 2 - 1
 for i in range(0, SCREEN_HEIGHT, 20):
     line_segment = vectorio.Rectangle(
@@ -128,7 +121,7 @@ wins_this_session = 0
 losses_this_session = 0
 draws_this_session = 0
 
-# Per-interval bin visit histograms (reset after each log print)
+# Per-interval bin visit histograms
 if config.TRACK_HISTOGRAMS:
     hist_gx = [0] * config.BALL_X_BINS
     hist_gy = [0] * config.BALL_Y_BINS
@@ -153,7 +146,6 @@ def update_display():
 
 
 def get_opponent_action():
-    """Get opponent action based on config."""
     if config.OPPONENT_TYPE == "tracking":
         return game.get_tracking_action()
     else:
@@ -161,7 +153,6 @@ def get_opponent_action():
 
 
 def run_episode_step():
-    """Run one frame of the game with Q-learning."""
     global episode_rewards, frames_this_episode
 
     # Get current state
@@ -203,7 +194,6 @@ def run_episode_step():
 
 
 def end_episode():
-    """Handle end of episode - stats, decay, reset."""
     global episode_rewards, frames_this_episode
     global player_wins, opponent_wins
     global wins_this_session, losses_this_session, draws_this_session
@@ -256,7 +246,7 @@ def end_episode():
             for i in range(len(hist_opp)): hist_opp[i] = 0
             for i in range(len(hist_opp_act)): hist_opp_act[i] = 0
 
-    # Policy divergence analysis (runs infrequently — iterates full Q-table)
+    # Policy divergence analysis
     if (config.DIVERGENCE_INTERVAL > 0 and
             agent.episode_count > 0 and
             agent.episode_count % config.DIVERGENCE_INTERVAL == 0):
@@ -270,12 +260,10 @@ def end_episode():
     # Maybe save
     persistence.maybe_save(agent, player_wins, opponent_wins, time.monotonic())
 
-    # Reset for next episode
     episode_rewards = 0.0
     frames_this_episode = 0
     game.reset()
 
-    # Collect garbage less frequently in fast mode (GC is slow)
     if not fast_mode or agent.episode_count % 10 == 0:
         gc.collect()
 
@@ -287,7 +275,7 @@ def check_buttons():
     btn_a_pressed = not btn_a.value
     btn_b_pressed = not btn_b.value
 
-    # Button A: Toggle fast mode (on press)
+    # Button A: Toggle fast mode
     if btn_a_pressed and not last_btn_a:
         fast_mode = not fast_mode
         if fast_mode:
@@ -295,7 +283,7 @@ def check_buttons():
         else:
             print("# FAST MODE OFF")
 
-    # Button B: Force save (on press)
+    # Button B: Force save
     if btn_b_pressed and not last_btn_b:
         persistence.force_save(agent, player_wins, opponent_wins)
 

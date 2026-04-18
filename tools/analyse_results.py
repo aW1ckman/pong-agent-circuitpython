@@ -1,9 +1,5 @@
 """
 Experiment Results Analysis for Q-Learning Pong Dissertation
-
-Parses all V5 log files, generates publication-quality charts and
-statistical analysis. Outputs PNG charts to results/ directory.
-
 Usage:
     python tools/analyse_results.py
 """
@@ -16,13 +12,12 @@ import matplotlib.ticker as mticker
 from scipy import stats
 from pathlib import Path
 
-# ── Configuration ──────────────────────────────────────────────
 
 LOGS_DIR = Path(__file__).parent.parent / "logs"
 RESULTS_DIR = Path(__file__).parent.parent / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
-# Episode at which to compare all conditions (must be a LOG_INTERVAL multiple)
+# Episode at which to compare all conditions
 COMPARE_EPISODE = 5000
 
 # Condition metadata: number → (label, color, linestyle)
@@ -49,11 +44,8 @@ plt.rcParams.update({
 })
 
 
-# ── Parsing ────────────────────────────────────────────────────
-
 def parse_log_file(filepath):
-    """Parse a single log file. Returns dict with CSV rows, HIST, OPP_ACT, DIVERGE data.
-
+    """
     HIST rows are per-window state visit histograms, one row per LOG_INTERVAL (50) episodes.
     The i-th HIST row corresponds to the i-th CSV row (printed together at end_episode).
     """
@@ -64,7 +56,7 @@ def parse_log_file(filepath):
 
     with open(filepath, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            # Reset on training start (handles stale data from previous runs in same log)
+            # handles stale data from previous runs in same log
             if "--- TRAINING LOG ---" in line:
                 csv_rows = []
                 diverge_rows = []
@@ -144,12 +136,9 @@ def parse_log_file(filepath):
 
 
 def load_all_logs():
-    """Load all v5 log files, grouped by condition and run.
+    """Load all log files, grouped by condition and run.
 
-    Runs that did not reach COMPARE_EPISODE are excluded entirely — the tool
-    operates on a fully-controlled set where every included run has the same
-    episode horizon. Incomplete runs are reported to stdout but never
-    contribute to any statistic or plot.
+    IMPORTANT: Must have format of *v5-C*-R*.log, done to not parse the wrong log files 
     """
     data = {}  # {condition: {run: parsed_data}}
     skipped = []
@@ -168,6 +157,7 @@ def load_all_logs():
         last_ep = csv_rows[-1]["episode"] if csv_rows else 0
         if last_ep < COMPARE_EPISODE:
             skipped.append((f.name, cond, run, last_ep))
+            print(f"  Skipping {f.name} (C{cond}-R{run}): only reached episode {last_ep}")
             continue
 
         if cond not in data:
@@ -183,29 +173,23 @@ def load_all_logs():
     return data
 
 
-# ── Data Extraction Helpers ────────────────────────────────────
+# Data extraction stuff
 
 def get_win_rate_series(run_data):
-    """Extract (episodes, win_rates) arrays from a single run."""
     episodes = [r["episode"] for r in run_data["csv"]]
     win_rates = [r["win_rate"] for r in run_data["csv"]]
     return np.array(episodes), np.array(win_rates)
 
+# Repeated because lazy to refactor wr version uses
 
 def get_reward_hit_series(run_data):
-    """Extract (episodes, reward_hit) arrays from a single run."""
     episodes = [r["episode"] for r in run_data["csv"]]
     reward_hit = [r["reward_hit"] for r in run_data["csv"]]
     return np.array(episodes), np.array(reward_hit)
 
 
 def compute_windowed_win_rate(run_data, window=200):
-    """Compute per-window win rate from cumulative wins/losses.
-
-    Each CSV row is logged every 50 episodes with cumulative counts.
-    Window win rate = (wins[i] - wins[i-k]) / (decided[i] - decided[i-k])
-    where k = window / LOG_INTERVAL.
-    """
+    """Window win rate = (wins[i] - wins[i-k]) / (decided[i] - decided[i-k]) """
     rows = run_data["csv"]
     step = rows[1]["episode"] - rows[0]["episode"] if len(rows) > 1 else 50
     k = max(1, window // step)  # Number of rows per window
@@ -226,10 +210,7 @@ def compute_windowed_win_rate(run_data, window=200):
 
 
 def compute_windowed_draw_rate(run_data, window=200):
-    """Compute per-window draw rate from cumulative counts.
-
-    Draw rate = draws_in_window / total_episodes_in_window.
-    """
+    """Draw rate = draws_in_window / total_episodes_in_window."""
     rows = run_data["csv"]
     step = rows[1]["episode"] - rows[0]["episode"] if len(rows) > 1 else 50
     k = max(1, window // step)
@@ -251,7 +232,6 @@ def compute_windowed_draw_rate(run_data, window=200):
 
 
 def interpolate_windowed_draw(all_data, window=200, max_ep=5000, step=50):
-    """Compute windowed draw rate for all runs and interpolate to common grid."""
     common_eps = np.arange(window + step, max_ep + 1, step)
     results = {}
 
@@ -270,7 +250,6 @@ def interpolate_windowed_draw(all_data, window=200, max_ep=5000, step=50):
 
 
 def interpolate_windowed(all_data, window=200, max_ep=5000, step=50):
-    """Compute windowed win rate for all runs and interpolate to common grid."""
     common_eps = np.arange(window + step, max_ep + 1, step)
     results = {}
 
@@ -289,16 +268,14 @@ def interpolate_windowed(all_data, window=200, max_ep=5000, step=50):
 
 
 def interpolate_to_common_episodes(all_data, field="win_rate", max_ep=5000, step=50):
-    """Interpolate all runs to common episode grid for averaging."""
     common_eps = np.arange(step, max_ep + 1, step)
-    results = {}  # {condition: array of shape (n_runs, n_points)}
+    results = {}
 
     for cond, runs in all_data.items():
         run_arrays = []
         for run_id, run_data in sorted(runs.items()):
             eps = np.array([r["episode"] for r in run_data["csv"]])
             vals = np.array([r[field] for r in run_data["csv"]])
-            # Interpolate to common grid, clipping to available range
             interp_vals = np.interp(common_eps, eps, vals,
                                      left=np.nan, right=np.nan)
             run_arrays.append(interp_vals)
@@ -318,14 +295,10 @@ def get_row_at_episode(run_data, target_ep):
     # Only return if we actually reached the target episode
     if best is not None and best["episode"] >= target_ep:
         return best
-    # Also accept if within one LOG_INTERVAL (50) of target
-    if best is not None and best["episode"] >= target_ep - 50:
-        return best
     return None
 
 
 def get_diverge_at_episode(run_data, target_ep):
-    """Get DIVERGE data at or just before target_ep. DIVERGE fires every 1000 eps."""
     best = None
     for i, d in enumerate(run_data["diverge"]):
         ep = (i + 1) * 1000
@@ -335,7 +308,6 @@ def get_diverge_at_episode(run_data, target_ep):
 
 
 def get_win_rates_at_episode(all_data, target_ep=None):
-    """Get win rate at target episode from each run."""
     if target_ep is None:
         target_ep = COMPARE_EPISODE
     results = {}
@@ -350,7 +322,6 @@ def get_win_rates_at_episode(all_data, target_ep=None):
 
 
 def get_coverage_at_episode(all_data, target_ep=None):
-    """Get coverage at target episode from each run."""
     if target_ep is None:
         target_ep = COMPARE_EPISODE
     results = {}
@@ -365,7 +336,6 @@ def get_coverage_at_episode(all_data, target_ep=None):
 
 
 def get_diverge_at_ep(all_data, target_ep=None):
-    """Get divergence % at target episode from each run."""
     if target_ep is None:
         target_ep = COMPARE_EPISODE
     results = {}
@@ -380,7 +350,7 @@ def get_diverge_at_ep(all_data, target_ep=None):
 
 
 def get_cumulative_opp_act(all_data):
-    """Sum all OPP_ACT rows per condition into a 3x3 matrix (opp_bin x action)."""
+    """Sum all OPP_ACT rows per condition into a 3x3 matrix."""
     results = {}
     for cond, runs in all_data.items():
         total = np.zeros((3, 3))
@@ -396,7 +366,7 @@ def get_cumulative_opp_act(all_data):
     return results
 
 
-# ── Chart Generation ───────────────────────────────────────────
+# Charts - a lot of copy and pasting
 
 def plot_win_rate_over_time(all_data):
     """Win rate over episodes with confidence bands per condition."""
@@ -435,7 +405,7 @@ def plot_win_rate_over_time(all_data):
 
 
 def plot_windowed_win_rate(all_data, window=200):
-    """Windowed win rate over episodes — shows how performance evolves during training."""
+    """Windowed win rate over episodes"""
     common_eps, interp = interpolate_windowed(all_data, window)
 
     fig, ax = plt.subplots(figsize=(12, 7))
@@ -470,11 +440,7 @@ def plot_windowed_win_rate(all_data, window=200):
 
 
 def plot_windowed_win_rate_bar(all_data, window=200):
-    """Bar chart of windowed win rate at COMPARE_EPISODE per condition.
-
-    Uses the last windowed-win-rate point at or before COMPARE_EPISODE for each run,
-    then averages across runs.
-    """
+    """Bar chart of windowed win rate"""
     common_eps, interp = interpolate_windowed(all_data, window)
 
     # Index of COMPARE_EPISODE in common_eps (or the last valid index <= COMPARE_EPISODE)
@@ -529,12 +495,11 @@ def plot_windowed_win_rate_bar(all_data, window=200):
 
 
 def plot_windowed_draw_rate(all_data, window=200):
-    """Windowed draw rate over episodes — shows if agent learns to finish games."""
+    """Windowed draw rate over episodes"""
     common_eps, interp = interpolate_windowed_draw(all_data, window)
 
     fig, ax = plt.subplots(figsize=(12, 7))
 
-    # Sort by final draw rate (ascending — lower is better)
     order = sorted(interp.keys(),
                    key=lambda c: np.nanmean(interp[c][:, -10:]) if interp[c].shape[1] > 10 else 0)
 
@@ -581,7 +546,6 @@ def plot_final_win_rate_bar(all_data):
     bars = ax.bar(x, means, yerr=stds, capsize=5, color=colors, edgecolor="black",
                   linewidth=0.5, alpha=0.85)
 
-    # Add value labels on bars
     for bar, mean, std in zip(bars, means, stds):
         ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + std + 0.5,
                 f"{mean:.1f}%", ha="center", va="bottom", fontsize=10, fontweight="bold")
@@ -592,7 +556,7 @@ def plot_final_win_rate_bar(all_data):
     ax.set_title(f"Win Rate at Episode {COMPARE_EPISODE} by Condition (mean +/- SD, n=5 runs)")
     ax.set_ylim(0, 55)
 
-    # Add group separator
+    # Group separator
     ax.axvline(x=2.5, color="gray", ls=":", alpha=0.5)
     ax.text(1.0, 52, "Static", ha="center", fontsize=10, color="gray")
     ax.text(4.5, 52, "Scheduled", ha="center", fontsize=10, color="gray")
@@ -606,7 +570,6 @@ def plot_reward_hit_curves(all_data):
     """Show how reward_hit evolves over episodes for each condition."""
     fig, ax = plt.subplots(figsize=(10, 5))
 
-    # Just plot one run per condition (they're all deterministic schedules)
     for cond in [1, 2, 7, 3, 4, 5, 6]:
         if cond not in all_data or not all_data[cond]:
             continue
@@ -784,7 +747,7 @@ def plot_opp_act_heatmaps(all_data):
 
 
 def plot_individual_runs(all_data):
-    """Spaghetti plot showing all individual runs per condition."""
+    """Plot showing all individual runs per condition."""
     fig, ax = plt.subplots(figsize=(12, 7))
 
     for cond in sorted(all_data.keys()):
@@ -810,13 +773,7 @@ def plot_individual_runs(all_data):
 
 
 def plot_state_visitation(all_data):
-    """Six-panel grid showing per-bin state visit distribution per condition.
-
-    Aggregates HIST rows within each run (up to COMPARE_EPISODE), normalises to
-    percentages per state variable, then averages across runs per condition.
-    Lets you see whether reward scheduling changes which parts of the state space
-    the agent actually explores.
-    """
+    """Six-panel grid showing per-bin state visit distribution per condition."""
     # (key, title, num_bins, xtick_labels or None)
     vars_info = [
         ("gx",  "Ball X position",       5,  ["Far L", "L", "Mid", "R", "Far R"]),
@@ -827,9 +784,8 @@ def plot_state_visitation(all_data):
         ("opp", "Opponent-Ball delta",   3,  ["Above", "Aligned", "Below"]),
     ]
 
-    # Aggregate per condition: sum all hist rows up to COMPARE_EPISODE per run,
-    # normalise to %, then average across runs.
-    cond_distributions = {}  # {cond: {var_key: mean_dist_array}}
+    # Aggregate per condition:
+    cond_distributions = {} 
 
     for cond, runs in all_data.items():
         per_run = {k: [] for k, _, _, _ in vars_info}
@@ -838,8 +794,6 @@ def plot_state_visitation(all_data):
             csv_rows = run_data["csv"]
             if not hist_rows or not csv_rows:
                 continue
-            # Determine how many HIST rows fall at or before COMPARE_EPISODE.
-            # HIST and CSV rows are printed in lockstep — index i aligns.
             n = min(len(hist_rows), len(csv_rows))
             cutoff = n
             for i in range(n):
@@ -900,7 +854,7 @@ def plot_state_visitation(all_data):
     print("  Saved: state_visitation.png")
 
 
-# ── Statistical Analysis ───────────────────────────────────────
+# Main stuff
 
 def _format_significance(p):
     """Return significance stars for a p-value."""
@@ -914,11 +868,7 @@ def _format_significance(p):
 
 
 def _build_statistical_report(final):
-    """Build the full statistical report as a list of lines.
-
-    Keeps all formatting in one place so it can be printed to stdout
-    and written to a file without duplication.
-    """
+    """Build the full statistical report"""
     lines = []
     out = lines.append
 
@@ -958,7 +908,7 @@ def _build_statistical_report(final):
         v1, v2 = final[c1], final[c2]
         u_stat, p_value = stats.mannwhitneyu(v1, v2, alternative="two-sided")
 
-        # Effect size (rank-biserial correlation)
+        # Effect size (correlation)
         n1, n2 = len(v1), len(v2)
         effect = 1 - (2 * u_stat) / (n1 * n2)
 
@@ -995,7 +945,6 @@ def run_statistical_tests(all_data):
     final = get_win_rates_at_episode(all_data)
     report = _build_statistical_report(final)
 
-    # Print to stdout
     print()
     print("\n".join(report))
 
@@ -1005,8 +954,6 @@ def run_statistical_tests(all_data):
 
     print("  Saved: statistical_analysis.txt")
 
-
-# ── Main ───────────────────────────────────────────────────────
 
 def main():
     print("Loading log files...")

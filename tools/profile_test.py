@@ -1,6 +1,6 @@
 """
-Performance profiling for Q-Learning Pong
-Rename to code.py to run, or import from REPL
+import from REPL
+Profiling
 """
 import time
 import gc

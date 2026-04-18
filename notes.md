@@ -1,8 +1,3 @@
-to prompt:
-
-Ask it to review changes to boot
-Ask it how it does the metadata - doesn't seem to be conventional
-
 while ($true) { python -m serial.tools.miniterm COM3 115200; Start-Sleep -Seconds 1 }
 
 import profile_test

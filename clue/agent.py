@@ -1,7 +1,5 @@
 """
 Q-Learning Agent for Pong
-
-Uses ulab for hardware-accelerated Q-table operations.
 """
 import random
 from ulab import numpy as np
@@ -11,10 +9,9 @@ from game import PongGame
 
 
 class QLearningAgent:
-    """Tabular Q-learning agent with epsilon-greedy exploration."""
 
     def __init__(self):
-        """Initialize Q-learning agent using config parameters."""
+        # Using config parameters
         self.alpha = config.ALPHA
         self.gamma = config.GAMMA
         self.epsilon = config.EPSILON_START
@@ -29,7 +26,7 @@ class QLearningAgent:
 
         self.episode_count = 0
         self.total_updates = 0
-        self.visited_count = 0  # Incremental tracking of non-zero state-actions
+        self.visited_count = 0  # Incremental tracking
 
     def select_action(self, state):
         """
@@ -49,22 +46,10 @@ class QLearningAgent:
             return int(np.argmax(self.q_table[state]))
 
     def update(self, state, action, reward, next_state, done):
-        """
-        Update Q-value using Q-learning update rule.
-
-        Q(s,a) <- Q(s,a) + alpha * [r + gamma * max(Q(s',a')) - Q(s,a)]
-
-        Args:
-            state: Current state index
-            action: Action taken
-            reward: Reward received
-            next_state: Next state index
-            done: Whether episode ended
-        """
+        """Q(s,a) <- Q(s,a) + alpha * [r + gamma * max(Q(s',a')) - Q(s,a)]"""
         current_q = self.q_table[state, action]
 
         if done:
-            # Terminal state: no future rewards
             target = reward
         else:
             # Non-terminal: include discounted future value
@@ -105,7 +90,6 @@ class QLearningAgent:
             )
 
     def get_stats(self):
-        """Return agent statistics for logging. O(1) using incremental tracking."""
         return {
             'episode': self.episode_count,
             'epsilon': self.epsilon,
@@ -115,7 +99,6 @@ class QLearningAgent:
         }
 
     def set_hyperparameters(self, alpha=None, gamma=None, epsilon=None):
-        """Update hyperparameters (for tuning)."""
         if alpha is not None:
             self.alpha = alpha
         if gamma is not None:
@@ -126,11 +109,8 @@ class QLearningAgent:
 
 def analyze_opp_divergence(q_table):
     """
-    Measure policy divergence across opponent_delta bins.
-
     For each base state (gx, gy, vx, vy, py), checks whether the
-    best action changes when only opp_bin varies. Returns a compact
-    dict for serial logging.
+    best action changes when only opp_bin varies.
     """
     from state import _STRIDE_GX, _STRIDE_GY, _STRIDE_PY, _STRIDE_OPP, _STRIDE_VX
 
@@ -176,16 +156,6 @@ def analyze_opp_divergence(q_table):
 
 
 def get_reward(event, reward_hit):
-    """
-    Calculate reward from game event.
-
-    Args:
-        event: Game event constant (from PongGame)
-        reward_hit: Current hit reward value (from agent's reward schedule)
-
-    Returns:
-        float: Reward value
-    """
     if event == PongGame.EVENT_PLAYER_SCORE:
         return config.REWARD_SCORE
     elif event == PongGame.EVENT_OPPONENT_SCORE:

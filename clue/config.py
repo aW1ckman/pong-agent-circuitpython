@@ -1,12 +1,11 @@
 """
 Experiment Configuration for Q-Learning Pong
 
-All tunable parameters in one place.
-Printed at startup for experiment reproducibility.
+All tunable parameters in one place
+Printed at startup for experiment reproducibility
 """
 
 # === Experiment Condition Selector ===
-# Change this single value to switch between experimental conditions:
 #   1 = Static High   (REWARD_HIT = 0.1 constant)
 #   2 = Static Very high    (REWARD_HIT = 0.2 constant)
 #   3 = Decay 1       (0.2 -> 0.01 over ~3600 episodes)
@@ -119,7 +118,7 @@ BALL_Y_BINS = 10
 BALL_VX_BINS = 2
 BALL_VY_BINS = 3
 PADDLE_DELTA_BINS = 5
-OPPONENT_DELTA_BINS = 3  # Ball vs opponent: above/aligned/below
+OPPONENT_DELTA_BINS = 3 
 N_STATES = BALL_X_BINS * BALL_Y_BINS * BALL_VX_BINS * BALL_VY_BINS * PADDLE_DELTA_BINS * OPPONENT_DELTA_BINS
 # = 5 * 10 * 2 * 3 * 5 * 3 = 4500
 N_ACTIONS = 3

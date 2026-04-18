@@ -1,12 +1,5 @@
 """
-Q-Table Policy Divergence Analysis (standalone)
-
-Runs analyze_opp_divergence() with verbose output.
-Loads Q-table from file if available, otherwise requires
-the agent to be passed in from REPL.
-
-Usage: Rename to code.py, or from REPL:
-  import analyze_qtable
+import analyze_qtable
 """
 import gc
 
