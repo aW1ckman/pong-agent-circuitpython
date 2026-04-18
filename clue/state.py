@@ -1,8 +1,5 @@
 """
 State Discretization for Q-Learning
-
-Converts continuous Pong state (6 variables) to discrete state index.
-Uses config for all bin parameters.
 """
 import config
 from game import SCREEN_WIDTH, SCREEN_HEIGHT
@@ -27,21 +24,8 @@ _STRIDE_OPP = config.BALL_VX_BINS * config.BALL_VY_BINS
 _STRIDE_VX = config.BALL_VY_BINS
 
 
-def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
-    """
-    Convert continuous state to discrete index.
-
-    Args:
-        ball_x: Ball X position (0-240)
-        ball_y: Ball Y position (0-240)
-        ball_vx: Ball X velocity (negative=left, positive=right)
-        ball_vy: Ball Y velocity
-        paddle_y: Player paddle Y position (0-200)
-        opponent_y: Opponent paddle Y position (0-200)
-
-    Returns:
-        int: State index in range [0, N_STATES-1]
-    """
+def discretise(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
+    """Convert continuous state to discrete index."""
     # Ball X position
     gx = int(ball_x * _INV_BIN_X)
     if gx >= _X_BINS:
@@ -56,16 +40,16 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
     elif gy < 0:
         gy = 0
 
-    # Ball X velocity (left=0, right=1)
+    # Ball X velocity
     vx_bin = 0 if ball_vx < 0 else 1
 
     # Ball Y velocity (up=0, neutral=1, down=2)
     if ball_vy < -0.5:
-        vy_bin = 0  # Moving up
+        vy_bin = 0 
     elif ball_vy > 0.5:
-        vy_bin = 2  # Moving down
+        vy_bin = 2 
     else:
-        vy_bin = 1  # Neutral
+        vy_bin = 1
 
     # Paddle-ball relative position
     paddle_center = paddle_y + _HALF_PADDLE
@@ -94,7 +78,7 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
     else:
         opp_bin = 1  # Opponent aligned with ball
 
-    # Combine into single index
+    # one index
     state = (gx * _STRIDE_GX) + (gy * _STRIDE_GY) + (py_bin * _STRIDE_PY) + \
             (opp_bin * _STRIDE_OPP) + (vx_bin * _STRIDE_VX) + vy_bin
 
@@ -102,12 +86,6 @@ def discretize(ball_x, ball_y, ball_vx, ball_vy, paddle_y, opponent_y):
 
 
 def state_to_tuple(state_index):
-    """
-    Debug helper: Convert state index back to bin values.
-
-    Returns:
-        tuple: (gx, gy, py_bin, opp_bin, vx_bin, vy_bin)
-    """
     vy_bin = state_index % 3
     state_index //= 3
     vx_bin = state_index % 2

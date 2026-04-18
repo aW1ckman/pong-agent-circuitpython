@@ -1,6 +1,6 @@
 """
-Performance profiling for Q-Learning Pong
-Rename to code.py to run, or import from REPL
+import from REPL
+Profiling
 """
 import time
 import gc
@@ -10,7 +10,7 @@ print(f"Free memory: {gc.mem_free()}")
 
 print("Loading modules...")
 from game import PongGame
-from state import discretize
+from state import discretise
 from agent import QLearningAgent
 
 gc.collect()
@@ -39,9 +39,9 @@ print(f"Physics steps:    {t1:.3f}s ({t1*1000:.1f}ms per 1000)")
 # Test 2: Discretization
 start = time.monotonic()
 for i in range(1000):
-    s = discretize(100.0, 100.0, 1.0, 0.5, 100.0, 100.0)
+    s = discretise(100.0, 100.0, 1.0, 0.5, 100.0, 100.0)
 t2 = time.monotonic() - start
-print(f"Discretize:       {t2:.3f}s ({t2*1000:.1f}ms per 1000)")
+print(f"Discretise:       {t2:.3f}s ({t2*1000:.1f}ms per 1000)")
 
 # Test 3: Action selection
 start = time.monotonic()
@@ -69,11 +69,11 @@ game.reset()
 start = time.monotonic()
 for i in range(1000):
     bx, by, vx, vy, py, oy = game.get_state_tuple()
-    state = discretize(bx, by, vx, vy, py, oy)
+    state = discretise(bx, by, vx, vy, py, oy)
     action = agent.select_action(state)
     event = game.step(action, 1)
     bx, by, vx, vy, py, oy = game.get_state_tuple()
-    next_state = discretize(bx, by, vx, vy, py, oy)
+    next_state = discretise(bx, by, vx, vy, py, oy)
     agent.update(state, action, 0.0, next_state, game.done)
     if game.done:
         game.reset()

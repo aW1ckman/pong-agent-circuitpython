@@ -58,10 +58,7 @@ class Paddle:
         self.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
 
     def move(self, action):
-        """
-        Move paddle based on action.
-        action: 0=UP, 1=STAY, 2=DOWN
-        """
+        """action: 0=UP, 1=STAY, 2=DOWN"""
         if action == 0:  # UP
             self.y -= config.PADDLE_SPEED
         elif action == 2:  # DOWN
@@ -74,7 +71,6 @@ class Paddle:
             self.y = SCREEN_HEIGHT - PADDLE_HEIGHT
 
     def get_center_y(self):
-        """Return paddle center Y coordinate."""
         return self.y + PADDLE_HEIGHT // 2
 
 
@@ -99,8 +95,7 @@ class PongGame:
         self.frame_count = 0
 
     def reset(self):
-        """Reset game state for new episode."""
-        # Random direction - trains both offense and defense
+        # Random direction
         self.ball.reset()
         self.player.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
         self.opponent.y = SCREEN_HEIGHT // 2 - PADDLE_HEIGHT // 2
@@ -109,39 +104,25 @@ class PongGame:
         self.frame_count = 0
 
     def step(self, player_action, opponent_action):
-        """
-        Advance game by one frame.
-
-        Args:
-            player_action: 0=UP, 1=STAY, 2=DOWN
-            opponent_action: 0=UP, 1=STAY, 2=DOWN
-
-        Returns:
-            event: EVENT_NONE, EVENT_HIT, EVENT_PLAYER_SCORE, or EVENT_OPPONENT_SCORE
-        """
+        """Big steppa"""
         if self.done:
             return self.EVENT_NONE
 
         self.frame_count += 1
 
-        # Move paddles
         self.player.move(player_action)
         self.opponent.move(opponent_action)
-
-        # Update ball
         self.ball.update()
 
-        # Check paddle collisions
         event = self._check_paddle_collisions()
         if event != self.EVENT_NONE:
             return event
 
-        # Check scoring (ball passed paddle)
         event = self._check_scoring()
         if event != self.EVENT_NONE:
             return event
 
-        # Check timeout (prevents infinite rallies)
+        # Check timeout (infinite rallies)
         if self.frame_count >= config.MAX_FRAMES:
             self.done = True
             self.winner = 'draw'
@@ -161,13 +142,12 @@ class PongGame:
                 ball.y + BALL_SIZE >= paddle.y and
                 ball.y <= paddle.y + PADDLE_HEIGHT):
 
-                # Bounce back
                 ball.x = paddle.x + PADDLE_WIDTH
                 ball.vx = -ball.vx
 
                 # Vary angle based on hit position
                 hit_pos = (ball.y + BALL_SIZE // 2) - paddle.get_center_y()
-                ball.vy = hit_pos * 0.1  # Convert offset to velocity
+                ball.vy = hit_pos * 0.1  # offset -> velocity
 
                 # Clamp vy to prevent extreme angles
                 max_vy = config.BALL_SPEED * 0.8
@@ -186,15 +166,15 @@ class PongGame:
                 ball.y + BALL_SIZE >= paddle.y and
                 ball.y <= paddle.y + PADDLE_HEIGHT):
 
-                # Bounce back
+                
                 ball.x = paddle.x - BALL_SIZE
                 ball.vx = -ball.vx
 
-                # Vary angle based on hit position
+                
                 hit_pos = (ball.y + BALL_SIZE // 2) - paddle.get_center_y()
                 ball.vy = hit_pos * 0.1
 
-                # Clamp vy
+                # Clamp
                 max_vy = config.BALL_SPEED * 0.8
                 if ball.vy > max_vy:
                     ball.vy = max_vy
@@ -224,17 +204,10 @@ class PongGame:
         return self.EVENT_NONE
 
     def get_random_action(self):
-        """Return a random action (for opponent)."""
         return random.randint(0, 2)
 
     def get_tracking_action(self):
-        """
-        Return action for a tracking opponent that follows the ball.
-        Uses config.OPPONENT_REACTION and config.OPPONENT_ERROR.
-
-        Returns:
-            int: Action (0=UP, 1=STAY, 2=DOWN)
-        """
+        """Return action for a tracking opponent that follows the ball."""
         if random.random() > config.OPPONENT_REACTION:
             return 1  # STAY
 
@@ -249,7 +222,6 @@ class PongGame:
             return 1  # STAY (close enough)
 
     def get_state_tuple(self):
-        """Return current state as tuple for discretization."""
         return (
             self.ball.x,
             self.ball.y,

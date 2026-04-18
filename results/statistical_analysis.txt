@@ -1,0 +1,33 @@
+STATISTICAL ANALYSIS: Q-Learning Pong Reward Scheduling
+======================================================================
+
+Win Rate at Episode 5000:
+Condition                 Mean      SD     Min     Max   n
+-------------------------------------------------------
+Static 0.01              36.9%    1.7%   34.0%   39.4%   5
+Static 0.1               33.7%    3.0%   30.0%   38.4%   5
+Static 0.2               36.1%    4.2%   32.2%   42.7%   5
+Reverse 0.01>0.2         34.2%    2.1%   31.7%   36.7%   5
+Decay 0.1>0.01           37.6%    1.9%   34.5%   40.4%   5
+Decay 0.2>0.01           38.5%    2.7%   33.8%   41.8%   5
+Staged 0.2>0.01          39.3%    2.1%   37.3%   43.0%   5
+
+Pairwise Comparisons (Mann-Whitney U test):
+Comparison                                                     U    p-value   Effect   Sig
+------------------------------------------------------------------------------------------
+Staged vs Static 0.1 (best scheduled vs baseline)           22.0     0.0556  -0.760    ns
+Staged vs Static 0.2 (schedule vs same starting value)      18.0     0.3095  -0.440    ns
+Decay 0.2 vs Static 0.2 (decay effect, same start)          17.0     0.4206  -0.360    ns
+Decay 0.2 vs Decay 0.1 (starting value effect in decay)     15.0     0.6905  -0.200    ns
+Staged vs Decay 0.2 (sharp vs gradual transition)           14.0     0.8413  -0.120    ns
+Decay vs Reverse (high>low vs low>high)                     23.0     0.0317  -0.840     *
+Static 0.1 vs Static 0.01 (hit reward magnitude)             5.0     0.1388  +0.600    ns
+
+Significance: * p<0.05, ** p<0.01, *** p<0.001, ns = not significant
+Effect size: rank-biserial correlation (positive = first condition higher)
+
+Group test: Scheduled (C3+C4+C5) vs Static (C1+C2+C7):
+  Scheduled mean: 38.5% (n=15)
+  Static mean:    35.5% (n=15)
+  Mann-Whitney U=171.0, p=0.008041, e=-0.520, s=** (one-sided, scheduled > static)
+  Mann-Whitney U=171.0, p=0.016081, e=-0.520, s=* (two-sided, scheduled > static)
