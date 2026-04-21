@@ -29,15 +29,6 @@ class QLearningAgent:
         self.visited_count = 0  # Incremental tracking
 
     def select_action(self, state):
-        """
-        Select action using epsilon-greedy policy.
-
-        Args:
-            state: Discrete state index (0 to N_STATES-1)
-
-        Returns:
-            int: Action (0=UP, 1=STAY, 2=DOWN)
-        """
         if random.random() < self.epsilon:
             # Explore: random action
             return random.randint(0, N_ACTIONS - 1)
@@ -108,10 +99,7 @@ class QLearningAgent:
 
 
 def analyze_opp_divergence(q_table):
-    """
-    For each base state (gx, gy, vx, vy, py), checks whether the
-    best action changes when only opp_bin varies.
-    """
+    """checks whether the best action changes when only opp_bin varies."""
     from state import _STRIDE_GX, _STRIDE_GY, _STRIDE_PY, _STRIDE_OPP, _STRIDE_VX
 
     n_opp = config.OPPONENT_DELTA_BINS
