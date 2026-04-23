@@ -73,11 +73,10 @@ def parse_log_file(filepath):
                     for p in parts:
                         key, vals = p.split(":")
                         hist[key] = [int(x) for x in vals.split("|")]
-                    # Sanity check — require all six keys
                     if all(k in hist for k in ("gx", "gy", "vx", "vy", "py", "opp")):
                         hist_rows.append(hist)
                 except (ValueError, IndexError):
-                    pass  # Malformed HIST line - skip
+                    pass
                 continue
 
             # CSV data line: starts with MM:SS,episode,...

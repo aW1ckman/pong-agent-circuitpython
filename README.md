@@ -4,6 +4,8 @@ The exact setup and versions used:
 - Adafruit CLUE nRF52840 Express with nRF52840
 - Installed CircuitPython version: 10.0.3
 - Python 3.12.3+
+- Python dependencies install through:
+  - pip install -r requirements.txt
 
 A step-by-step guide on how to configure the experimental setup:
 1. If the CLUE is not configured properly on the system, install the relevant Board Support
